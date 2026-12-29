@@ -7,17 +7,21 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        sans: ['IBM Plex Sans', 'system-ui', 'sans-serif'],
+        mono: ['IBM Plex Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       colors: {
         bg: token('bg'),
         surface: token('surface'),
         subtle: token('subtle'),
         line: token('line'),
+        edge: token('edge'),
         fg: token('fg'),
         muted: token('muted'),
         brand: token('brand'),
+        'on-brand': token('on-brand'),
+        bar: token('bar'),
+        'on-bar': token('on-bar'),
         danger: token('danger'),
         warn: token('warn'),
         info: token('info'),

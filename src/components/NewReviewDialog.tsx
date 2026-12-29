@@ -1,10 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Button, Dialog, ErrorBanner } from './ui'
+import { Button, Dialog, Notice } from './ui'
 import { useDataSource } from '../lib/dataSource'
-import { parsePullRequest } from '../lib/parsePullRequest'
+import { fromPullRequestUrl, parsePullRequest } from '../lib/parsePullRequest'
 import type { Review } from '../types'
-
-const field = 'h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm focus:border-brand focus:outline-none'
 
 export default function NewReviewDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (r: Review) => void }) {
   const { createReview, example } = useDataSource()
@@ -12,6 +10,13 @@ export default function NewReviewDialog({ onClose, onCreated }: { onClose: () =>
   const [number, setNumber] = useState(example?.prNumber ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  // a pasted URL fills both fields
+  const changeRepository = (value: string) => {
+    const url = fromPullRequestUrl(value)
+    setRepository(url ? url.repository : value)
+    if (url) setNumber(url.number)
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -30,21 +35,24 @@ export default function NewReviewDialog({ onClose, onCreated }: { onClose: () =>
     }
   }
 
+  // closing mid-request would hide a review that still starts
+  const close = () => { if (!saving) onClose() }
+
   return (
-    <Dialog title="New review" onClose={onClose}>
+    <Dialog title="New review" onClose={close}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <label className="block text-sm font-medium">
           Repository or pull request URL
-          <input autoFocus value={repository} onChange={(e) => setRepository(e.target.value)} placeholder="owner/name" className={`${field} mt-1.5`} />
+          <input value={repository} onChange={(e) => changeRepository(e.target.value)} placeholder="owner/name" autoComplete="off" spellCheck={false} className="field mt-1.5 h-10 w-full" />
         </label>
         <label className="block text-sm font-medium">
           Pull request number
-          <input value={number} onChange={(e) => setNumber(e.target.value)} inputMode="numeric" placeholder="42" className={`${field} mt-1.5`} />
+          <input value={number} onChange={(e) => setNumber(e.target.value)} inputMode="numeric" placeholder="42" autoComplete="off" className="field mt-1.5 h-10 w-full" />
         </label>
-        <p className="text-xs text-muted">You need write access to the repository. Findings are posted to the pull request.</p>
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        <p className="text-sm text-muted">You need write access to the repository. Findings are posted on the pull request.</p>
+        {error && <Notice>{error}</Notice>}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={close} disabled={saving}>Cancel</Button>
           <Button type="submit" loading={saving}>Start review</Button>
         </div>
       </form>

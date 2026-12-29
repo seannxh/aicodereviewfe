@@ -1,11 +1,11 @@
 import { demoReviews, type DemoReview } from './demoData'
 import type { DataSource } from './dataSource'
-import type { Review, ReviewComment, Severity } from '../types'
+import type { Review, ReviewComment, ReviewerState, Severity } from '../types'
 
 export const demoUser = {
   githubUsername: 'demo',
   name: 'Demo User',
-  avatarUrl: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#4f46e5"/><text x="32" y="42" font-size="28" text-anchor="middle" fill="#fff" font-family="sans-serif">D</text></svg>')}`,
+  avatarUrl: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#f8d66d"/><text x="32" y="42" font-size="28" text-anchor="middle" fill="#5a0e20" font-family="sans-serif">D</text></svg>')}`,
 }
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
@@ -20,7 +20,8 @@ function build(over: Partial<Review> & Pick<Review, 'id' | 'repoFullName' | 'prN
   const comments = over.comments ?? []
   const count = (s: Severity) => comments.filter((c) => c.severity === s).length
   return {
-    prUrl: '', status: 'complete', summary: null, errorMessage: null, createdAt: hoursAgo(1), completedAt: null,
+    prUrl: '', headSha: null, requestedBy: null, status: 'complete', summary: null, errorMessage: null,
+    createdAt: hoursAgo(1), completedAt: null,
     counts: { error: count('error'), warning: count('warning'), suggestion: count('suggestion') },
     ...over,
     comments,
@@ -30,7 +31,7 @@ function build(over: Partial<Review> & Pick<Review, 'id' | 'repoFullName' | 'prN
 const fromSample = (sample: DemoReview, id: string, hours: number): Review =>
   build({
     id, repoFullName: sample.repo, prNumber: sample.prNumber, prTitle: sample.title,
-    summary: sample.summary, comments: toComments(sample), createdAt: hoursAgo(hours),
+    summary: sample.summary, comments: toComments(sample), createdAt: hoursAgo(hours), completedAt: hoursAgo(hours - 0.013),
   })
 
 const finding = (id: string, filePath: string, lineNumber: number, severity: Severity, comment: string, suggestion: string): ReviewComment =>
@@ -49,7 +50,7 @@ const seed = (): Review[] => [
   }),
   build({
     id: 'demo-clean', repoFullName: 'acme/wallet', prNumber: 54, prTitle: 'Rename balance helpers',
-    createdAt: hoursAgo(50), summary: 'A rename with no change in behaviour.',
+    createdAt: hoursAgo(50), summary: 'A rename with no change in behaviour.\n\nNot reviewed: package-lock.json (generated).',
   }),
   build({
     id: 'demo-failed', repoFullName: 'acme/wallet', prNumber: 49, prTitle: 'Migrate the whole ledger schema',
@@ -71,6 +72,19 @@ export function createDemoSource(runMs = 4000): DataSource {
     }
   }
 
+  const off = new Set<string>()
+  let main = true
+  const reviewer = (): ReviewerState => {
+    const paused = { offBy: demoUser.githubUsername, offSince: new Date().toISOString() }
+    const running = { offBy: null, offSince: null }
+    return {
+      on: main, canChange: true, ...(main ? running : paused), reviewsToday: 4, dailyLimit: 20,
+      repositories: [...new Set(reviews.map((r) => r.repoFullName))].sort().map((repository) => ({
+        repository, on: !off.has(repository), canChange: true, ...(off.has(repository) ? paused : running),
+      })),
+    }
+  }
+
   return {
     base: '/demo',
     example: { repository: 'acme/wallet', prNumber: '60' },
@@ -84,10 +98,22 @@ export function createDemoSource(runMs = 4000): DataSource {
       if (!review) throw new Error('Review not found')
       return review
     },
+    getReviewer: async () => reviewer(),
+    setReviewer: async (on) => {
+      main = on
+      return reviewer()
+    },
+    setRepositoryReviewer: async (repository, on) => {
+      if (on) off.delete(repository)
+      else off.add(repository)
+      return reviewer()
+    },
     createReview: async (repository, prNumber) => {
+      if (!main || off.has(repository)) throw new Error('The reviewer is turned off. Turn it on to start a review.')
       const id = `demo-new-${reviews.length}`
       const sample = demoReviews[reviews.length % demoReviews.length]
-      const identity = { id, repoFullName: repository, prNumber, prTitle: sample.title, createdAt: hoursAgo(0) }
+      const identity = { id, repoFullName: repository, prNumber, prTitle: sample.title,
+        createdAt: hoursAgo(0), requestedBy: demoUser.githubUsername }
       const pending = build({ ...identity, status: 'processing' })
       reviews.unshift(pending)
       finishesAt.set(id, {

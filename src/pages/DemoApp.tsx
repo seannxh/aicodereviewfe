@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
 import Dashboard from './Dashboard'
 import ReviewDetail from './ReviewDetail'
-import Install from './Install'
+import Repositories from './Repositories'
 import { DataSourceContext } from '../lib/dataSource'
 import { createDemoSource, demoUser } from '../lib/demoSource'
 
@@ -20,15 +20,15 @@ export default function DemoApp({ runMs }: { runMs?: number }) {
             <AppShell
               user={demoUser}
               signOutLabel="Exit demo"
-              extraLink={{ to: '/walkthrough', label: 'Review on code' }}
+              extraLink={{ to: '/walkthrough', label: 'Walkthrough' }}
               onSignOut={() => navigate('/')}
-              notice="Demo mode: sample data only. Nothing is sent to GitHub or an AI model."
+              notice="Demo with sample data only. Nothing is sent to GitHub or an AI model."
             />
           }
         >
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="reviews/:id" element={<ReviewDetail />} />
-          <Route path="install" element={<Install />} />
+          <Route path="repositories" element={<Repositories />} />
         </Route>
         <Route path="*" element={<Navigate to="/demo/dashboard" replace />} />
       </Routes>

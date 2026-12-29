@@ -25,7 +25,7 @@ export interface DemoReview {
 export const demoReviews: DemoReview[] = [
   {
     id: 'sql',
-    label: 'Java · user lookup',
+    label: 'User lookup in Java',
     repo: 'acme/payments-api',
     prNumber: 128,
     title: 'Add user lookup and audit logging',
@@ -48,7 +48,7 @@ export const demoReviews: DemoReview[] = [
   },
   {
     id: 'transfer',
-    label: 'TypeScript · money transfer',
+    label: 'Money transfer in TypeScript',
     repo: 'acme/wallet',
     prNumber: 57,
     title: 'Let users transfer funds between accounts',

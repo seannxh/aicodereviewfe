@@ -17,13 +17,20 @@ export class ApiError extends Error {
   }
 }
 
+/** Fired when a request that needed a session gets a 401, so the app can ask for a new sign-in. */
+export const SIGNED_OUT = 'reviewai:signed-out'
+
+const WAKING = 'We can’t reach the server. It may be waking up; try again in a minute.'
+
 http.interceptors.response.use(
   (response) => response,
   (error: AxiosError<{ message?: string }>) => {
     const status = error.response?.status
-    const message = !error.response
-      ? 'We can’t reach the server. It may be waking up; try again in a minute.'
-      : (error.response.data?.message ?? 'Something went wrong. Please try again.')
+    // the host answers 502 to 504 for a sleeping API, without a message of ours
+    const unreachable = !error.response || (status !== undefined && status >= 502 && status <= 504)
+    const message = error.response?.data?.message
+      || (unreachable ? WAKING : 'Something went wrong. Please try again.')
+    if (status === 401 && error.config?.url !== '/api/auth/me') window.dispatchEvent(new Event(SIGNED_OUT))
     return Promise.reject(new ApiError(message, status))
   },
 )

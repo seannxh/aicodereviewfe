@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import * as api from '../api/reviews'
-import type { Review } from '../types'
+import * as reviewerApi from '../api/reviewer'
+import type { Review, ReviewerState } from '../types'
 
 /** Where the app screens get their data: the real API, or in-memory samples in the demo. */
 export interface DataSource {
@@ -11,6 +12,9 @@ export interface DataSource {
   getReviews: () => Promise<Review[]>
   getReview: (id: string) => Promise<Review>
   createReview: (repository: string, prNumber: number) => Promise<Review>
+  getReviewer: () => Promise<ReviewerState>
+  setReviewer: (on: boolean) => Promise<ReviewerState>
+  setRepositoryReviewer: (repository: string, on: boolean) => Promise<ReviewerState>
 }
 
 const live: DataSource = {
@@ -18,6 +22,9 @@ const live: DataSource = {
   getReviews: () => api.getReviews(),
   getReview: (id) => api.getReview(id),
   createReview: (repository, prNumber) => api.createReview(repository, prNumber),
+  getReviewer: () => reviewerApi.getReviewer(),
+  setReviewer: (on) => reviewerApi.setReviewer(on),
+  setRepositoryReviewer: (repository, on) => reviewerApi.setRepositoryReviewer(repository, on),
 }
 
 export const DataSourceContext = createContext<DataSource>(live)

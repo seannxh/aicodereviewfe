@@ -1,75 +1,58 @@
-import { Lock, MessageSquareCode, Moon, Play, ShieldCheck, Sun, Workflow } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Card, ErrorBanner, Logo, SeverityBadge } from '../components/ui'
+import { ButtonLink, Notice } from '../components/ui'
+import CodeSheet from '../components/CodeSheet'
+import Finding from '../components/Finding'
+import PublicHeader from '../components/PublicHeader'
+import { demoReviews } from '../lib/demoData'
+import { useTitle } from '../lib/useTitle'
 import { config } from '../config/env'
-import { useTheme } from '../lib/useTheme'
 
-const FEATURES = [
-  { icon: Workflow, title: 'Automatic on every pull request', text: 'A GitHub App webhook starts a review when a pull request is opened or updated.' },
-  { icon: MessageSquareCode, title: 'Inline, line-accurate findings', text: 'Issues are posted on the changed lines as a single review, ranked by severity.' },
-  { icon: ShieldCheck, title: 'Access follows GitHub', text: 'You only see reviews for repositories GitHub says you can read.' },
+const FACTS = [
+  { title: 'It starts by itself', text: 'Opening or updating a pull request starts the review. Generated files and drafts are left out.' },
+  { title: 'It points at the line', text: 'Each comment sits on the changed line, says what can go wrong and how to fix it.' },
+  { title: 'You stay in control', text: 'Turn it off for one repository or all of them. Access follows what GitHub lets you see.' },
 ]
 
+const sample = demoReviews[0]
+
 export default function Landing() {
-  const { dark, toggle } = useTheme()
+  useTitle('Pull request reviews with Claude')
   const loginFailed = new URLSearchParams(window.location.search).get('error') === 'login'
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-line">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Logo />
-          <div className="flex items-center gap-2">
-            <button onClick={toggle} aria-label={dark ? 'Use light theme' : 'Use dark theme'} className="rounded-md p-2 text-muted hover:bg-subtle hover:text-fg">
-              {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
-            </button>
-            <a href={config.githubLoginUrl} className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-3.5 text-sm font-medium hover:bg-subtle">Sign in</a>
-          </div>
-        </div>
-      </header>
-
+    <div>
+      <PublicHeader />
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
-        {loginFailed && <div className="pt-6"><ErrorBanner>GitHub sign-in didn’t complete. Please try again.</ErrorBanner></div>}
+        {loginFailed && <div className="pt-6"><Notice>GitHub sign-in didn’t complete. Please try again.</Notice></div>}
 
-        <section className="grid items-center gap-12 py-16 lg:grid-cols-2 lg:py-24">
+        <section className="grid items-center gap-10 py-14 lg:grid-cols-[5fr_6fr] lg:gap-14 lg:py-20">
           <div>
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Code review that starts the moment you open a pull request</h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">
-              ReviewAI uses Claude to look for bugs and security problems in each change, then comments on the exact lines.
+            <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">A second reviewer on every pull request</h1>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed">
+              ReviewAI reads each change with Claude and marks the lines with bugs and security problems, before a teammate has to.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <a href={config.githubLoginUrl} className="inline-flex h-11 items-center rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:opacity-90 dark:text-bg">
-                Sign in with GitHub
-              </a>
-              <Link to="/demo" className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-surface px-5 text-sm font-semibold hover:bg-subtle">
-                <Play className="h-4 w-4" aria-hidden /> Try the demo
-              </Link>
-              <span className="inline-flex items-center gap-1.5 text-sm text-muted"><Lock className="h-4 w-4" aria-hidden /> Invite-only repositories</span>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <ButtonLink href={config.githubLoginUrl} className="h-11 px-5">Sign in with GitHub</ButtonLink>
+              <Link to="/demo" className="inline-flex h-11 items-center rounded border border-brand px-5 text-sm font-medium text-brand hover:bg-brand/10">Try the demo</Link>
             </div>
+            <p className="mt-4 text-sm text-muted">The demo needs no account. Reviews on your own code are invite-only.</p>
           </div>
-
-          <Card className="overflow-hidden shadow-xl">
-            <p className="border-b border-line bg-subtle/60 px-4 py-2.5 font-mono text-xs text-muted">Example · UserRepository.java</p>
-            <pre className="overflow-x-auto px-4 py-3 font-mono text-xs leading-6">
-{`  41   public User find(String id) {
-  42 +   String sql = "SELECT * FROM users WHERE id = " + id;
-  43 +   return jdbc.queryForObject(sql, mapper);`}
-            </pre>
-            <div className="space-y-2 border-t border-line p-4">
-              <SeverityBadge severity="error" />
-              <p className="text-sm">The query concatenates user input, which allows SQL injection.</p>
-              <p className="text-sm text-muted">Use a parameter: <code className="font-mono">WHERE id = ?</code></p>
-            </div>
-          </Card>
+          <CodeSheet
+            file={sample.file}
+            lines={sample.code.map((text, i) => {
+              const number = sample.firstLine + i
+              const finding = sample.findings.find((f) => f.line === number && f.severity === 'error')
+              return { number, text, note: finding && <Finding severity={finding.severity} comment={finding.comment} suggestion={finding.suggestion} /> }
+            })}
+          />
         </section>
 
-        <section aria-label="Features" className="grid gap-4 pb-24 sm:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
-            <Card key={title} className="p-6">
-              <Icon className="h-5 w-5 text-brand" aria-hidden />
-              <h2 className="mt-4 font-semibold">{title}</h2>
-              <p className="mt-2 text-sm text-muted">{text}</p>
-            </Card>
+        <section aria-label="How it works" className="grid gap-x-10 gap-y-8 border-t-[3px] border-double border-brand/60 py-12 sm:grid-cols-3">
+          {FACTS.map(({ title, text }) => (
+            <div key={title}>
+              <h2 className="text-lg font-semibold">{title}</h2>
+              <p className="mt-1.5 text-sm leading-relaxed">{text}</p>
+            </div>
           ))}
         </section>
       </main>

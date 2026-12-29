@@ -11,7 +11,7 @@ import type { Review } from '../types'
 vi.mock('../api/reviews')
 
 const review = (over: Partial<Review>): Review => ({
-  id: '1', repoFullName: 'octo/mine', prNumber: 7, prTitle: 'Add login', prUrl: 'https://github.com/octo/mine/pull/7',
+  id: '1', repoFullName: 'octo/mine', prNumber: 7, prTitle: 'Add login', prUrl: 'https://github.com/octo/mine/pull/7', headSha: 'abc1234def', requestedBy: null,
   status: 'complete', summary: 'Adds login.', errorMessage: null, createdAt: '2026-12-01T10:00:00Z', completedAt: null,
   counts: { error: 2, warning: 1, suggestion: 0 }, comments: null, ...over,
 })
@@ -31,6 +31,7 @@ beforeEach(() => vi.resetAllMocks())
 describe('parsePullRequest', () => {
   it('accepts a pull request URL or a repository and number', () => {
     expect(parsePullRequest('https://github.com/octo/mine/pull/12', '')).toEqual({ repository: 'octo/mine', prNumber: 12 })
+    expect(parsePullRequest('octo/mine', '#12')).toEqual({ repository: 'octo/mine', prNumber: 12 })
     expect(parsePullRequest(' octo/mine ', '3')).toEqual({ repository: 'octo/mine', prNumber: 3 })
   })
 })
@@ -45,6 +46,18 @@ describe('Dashboard', () => {
 
     expect(screen.queryByText('Add login')).not.toBeInTheDocument()
     expect(screen.getByText('Fix cache')).toBeInTheDocument()
+  })
+
+  it('keeps filters in the address so Back returns to the same list', async () => {
+    vi.mocked(getReviews).mockResolvedValue([
+      review({}),
+      review({ id: '2', prTitle: 'Fix cache', status: 'failed', counts: { error: 0, warning: 0, suggestion: 0 } }),
+    ])
+    renderAt('/dashboard?view=failed')
+    expect(await screen.findByText('Fix cache')).toBeInTheDocument()
+    expect(screen.queryByText('Add login')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'All 2' }))
+    expect(screen.getByText('Add login')).toBeInTheDocument()
   })
 
   it('starts a manual review and shows server errors', async () => {
@@ -77,6 +90,17 @@ describe('ReviewDetail', () => {
 
     expect(screen.queryByText('SQL injection')).not.toBeInTheDocument()
     expect(screen.getByText('Leaked stream')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '9' })).toHaveAttribute('href', 'https://github.com/octo/mine/blob/abc1234def/B.java#L9')
+  })
+
+  it('keeps findings visible when they could not be posted', async () => {
+    vi.mocked(getReview).mockResolvedValue(review({
+      errorMessage: 'The findings are only shown here. Posting them failed: GitHub is unreachable',
+      comments: [{ id: 'a', filePath: 'A.java', lineNumber: 4, severity: 'error', comment: 'SQL injection', suggestion: null, postedToGithub: false }],
+    }))
+    renderAt('/reviews/1')
+    expect(await screen.findByText('SQL injection')).toBeInTheDocument()
+    expect(screen.getByText(/only shown here/)).toBeInTheDocument()
   })
 
   it('shows why a review failed', async () => {

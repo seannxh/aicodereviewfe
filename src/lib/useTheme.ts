@@ -1,16 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
+const KEY = 'reviewai-theme'
+
+/** Yellow by default. Only a deliberate choice is remembered. */
 export function useTheme() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark)
+  const toggle = () => {
+    const next = !dark
+    setDark(next)
+    document.documentElement.classList.toggle('dark', next)
     try {
-      localStorage.setItem('theme', dark ? 'dark' : 'light')
+      localStorage.setItem(KEY, next ? 'dark' : 'light')
     } catch {
       /* storage may be unavailable */
     }
-  }, [dark])
+  }
 
-  return { dark, toggle: () => setDark((d) => !d) }
+  return { dark, toggle }
 }

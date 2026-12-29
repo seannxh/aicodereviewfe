@@ -25,13 +25,36 @@ describe('demo workspace', () => {
 
     expect(await screen.findByText('Let users transfer funds between accounts')).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent('sample data only')
-    expect(screen.getByRole('link', { name: 'Review on code' })).toHaveAttribute('href', '/demo/walkthrough')
+    expect(screen.getByRole('link', { name: 'Walkthrough' })).toHaveAttribute('href', '/demo/walkthrough')
 
     await userEvent.click(screen.getByRole('link', { name: 'Add user lookup and audit logging' }))
     expect(await screen.findByText(/allows SQL injection/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /open on github/i })).not.toBeInTheDocument()
     expect(api.getReviews).not.toHaveBeenCalled()
     expect(api.getReview).not.toHaveBeenCalled()
+  })
+
+  it('turns the reviewer off everywhere, blocks new reviews, and turns it back on', async () => {
+    open('/demo/dashboard')
+    const main = await screen.findByRole('switch', { name: 'Reviewer' })
+    expect(main).toBeChecked()
+    await userEvent.click(main)
+    expect(await screen.findByText('The reviewer is off')).toBeInTheDocument()
+    expect(main).not.toBeChecked()
+    expect(screen.getByRole('button', { name: /new review/i })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Turn it on' }))
+    expect(main).toBeChecked()
+    expect(screen.getByRole('button', { name: /new review/i })).toBeEnabled()
+  })
+
+  it('turns one repository off', async () => {
+    open('/demo/repositories')
+    const wallet = await screen.findByRole('switch', { name: 'Review acme/wallet' })
+    await userEvent.click(wallet)
+    expect(wallet).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Review acme/payments-api' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Reviewer' })).toBeChecked()
   })
 
   it('runs a new sample review', async () => {

@@ -1,34 +1,78 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Search } from 'lucide-react'
-import { Button, Card, EmptyState, ErrorBanner, SeverityBadge, Skeleton, StatusBadge } from '../components/ui'
+import { Button, ButtonLink, EmptyState, Notice, Sheet, Skeleton, SkeletonRows, StatusText, Tally } from '../components/ui'
 import NewReviewDialog from '../components/NewReviewDialog'
 import { useDataSource } from '../lib/dataSource'
-import { formatDateTime } from '../lib/formatDate'
+import { useReviewer } from '../lib/reviewer'
+import { formatDateTime, formatRelative } from '../lib/formatDate'
+import { useTitle } from '../lib/useTitle'
 import { config } from '../config/env'
-import type { Review, ReviewStatus } from '../types'
+import { cn } from '../lib/cn'
+import type { Review } from '../types'
 
-const field = 'h-9 rounded-lg border border-line bg-surface px-3 text-sm focus:border-brand focus:outline-none'
+const PAGE = 25
+const isRunning = (r: Review) => r.status === 'pending' || r.status === 'processing'
 
-function Stat({ label, value, hint }: { label: string; value: string | number; hint: string }) {
+const VIEWS: { id: string; label: string; test: (r: Review) => boolean }[] = [
+  { id: 'all', label: 'All', test: () => true },
+  { id: 'errors', label: 'With errors', test: (r) => r.counts.error > 0 },
+  { id: 'running', label: 'Running', test: isRunning },
+  { id: 'failed', label: 'Failed', test: (r) => r.status === 'failed' },
+]
+
+function Figure({ value, label }: { value: string | number; label: string }) {
   return (
-    <Card className="p-5">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{value}</p>
-      <p className="mt-1 text-xs text-muted">{hint}</p>
-    </Card>
+    <div className="border-b border-r border-line px-4 py-3 sm:border-b-0 sm:py-4">
+      <dd className="text-2xl font-semibold tabular-nums leading-tight">{value}</dd>
+      <dt className="text-sm text-muted">{label}</dt>
+    </div>
+  )
+}
+
+function Row({ review, to }: { review: Review; to: string }) {
+  return (
+    <li className="pad-row relative border-b border-line last:border-0 hover:bg-subtle">
+      <span className="pad-margin flex items-start justify-end pt-[1.15rem]">#{review.prNumber}</span>
+      <div className="grid gap-x-6 gap-y-1.5 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div className="min-w-0">
+          {/* the link covers the row, so the whole line can be pressed */}
+          <Link to={to} className="font-medium after:absolute after:inset-0">{review.prTitle || 'Untitled pull request'}</Link>
+          <p className="mt-0.5 truncate text-sm text-muted">
+            <span className="font-mono text-[13px]">{review.repoFullName}</span>
+            <time dateTime={review.createdAt} title={formatDateTime(review.createdAt)}>, {formatRelative(review.createdAt)}</time>
+          </p>
+        </div>
+        {review.status === 'complete' ? <Tally counts={review.counts} /> : <StatusText status={review.status} />}
+      </div>
+    </li>
   )
 }
 
 export default function Dashboard() {
   const { base, getReviews } = useDataSource()
+  const { state: reviewer, refresh } = useReviewer()
   const [reviews, setReviews] = useState<Review[] | null>(null)
   const [error, setError] = useState('')
-  const [query, setQuery] = useState('')
-  const [repo, setRepo] = useState('all')
-  const [status, setStatus] = useState<ReviewStatus | 'all'>('all')
   const [creating, setCreating] = useState(false)
+  const [limit, setLimit] = useState(PAGE)
+  const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  useTitle('Reviews')
+
+  // filters live in the address, so Back from a review returns to the same list
+  const query = params.get('q') ?? ''
+  const repo = params.get('repo') ?? ''
+  const view = VIEWS.find((v) => v.id === params.get('view')) ?? VIEWS[0]
+  const setFilter = (key: string, value: string) => {
+    setLimit(PAGE)
+    setParams((old) => {
+      const next = new URLSearchParams(old)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    }, { replace: true })
+  }
 
   const load = useCallback(
     () => getReviews()
@@ -40,7 +84,7 @@ export default function Dashboard() {
   useEffect(() => { load() }, [load])
 
   // refresh while anything is still running
-  const running = reviews?.some((r) => r.status === 'pending' || r.status === 'processing')
+  const running = reviews?.some(isRunning)
   useEffect(() => {
     if (!running) return
     const timer = setInterval(load, 5000)
@@ -49,106 +93,95 @@ export default function Dashboard() {
 
   const all = useMemo(() => reviews ?? [], [reviews])
   const repos = useMemo(() => [...new Set(all.map((r) => r.repoFullName))].sort(), [all])
-  const visible = all.filter((r) =>
-    (repo === 'all' || r.repoFullName === repo)
-    && (status === 'all' || r.status === status)
+  const matching = all.filter((r) =>
+    (!repo || r.repoFullName === repo)
     && `${r.prTitle} ${r.repoFullName} #${r.prNumber}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const visible = matching.filter(view.test)
 
-  const finished = all.filter((r) => r.status === 'complete' || r.status === 'failed')
-  const completed = finished.filter((r) => r.status === 'complete')
-  const total = (key: 'error' | 'warning') => completed.reduce((sum, r) => sum + r.counts[key], 0)
+  const total = (key: 'error' | 'warning') => all.reduce((sum, r) => sum + r.counts[key], 0)
+  const off = reviewer?.on === false
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reviews</h1>
-          <p className="mt-1 text-sm text-muted">Pull request reviews for repositories you have access to.</p>
-        </div>
-        <Button onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden /> New review</Button>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">Reviews</h1>
+        <Button onClick={() => setCreating(true)} disabled={off} title={off ? 'Turn the reviewer on to start a review' : undefined}>
+          <Plus className="h-4 w-4" aria-hidden /> New review
+        </Button>
       </div>
 
-      {error && <ErrorBanner>{error} <button onClick={load} className="font-medium underline">Retry</button></ErrorBanner>}
+      {error && <Notice action={<Button variant="secondary" onClick={load}>Try again</Button>}>{error}</Notice>}
 
-      <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {reviews === null && !error ? (
-          [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)
-        ) : (
-          <>
-            <Stat label="Reviews" value={all.length} hint={`${repos.length} ${repos.length === 1 ? 'repository' : 'repositories'}`} />
-            <Stat label="Errors found" value={total('error')} hint="Across completed reviews" />
-            <Stat label="Warnings found" value={total('warning')} hint="Across completed reviews" />
-            <Stat label="Success rate" value={finished.length ? `${Math.round((completed.length / finished.length) * 100)}%` : '—'} hint="Completed vs. failed" />
-          </>
-        )}
-      </section>
+      {reviews === null && !error && <Skeleton className="h-[4.75rem] rounded-md" />}
+      {all.length > 0 && (
+        <Sheet>
+          <dl aria-label="Totals" className={cn('-mb-px -mr-px grid grid-cols-2 sm:mb-0', reviewer ? 'sm:grid-cols-5' : 'sm:grid-cols-4')}>
+            <Figure value={all.length} label={all.length === 1 ? 'review' : 'reviews'} />
+            <Figure value={repos.length} label={repos.length === 1 ? 'repository' : 'repositories'} />
+            <Figure value={total('error')} label="errors found" />
+            <Figure value={total('warning')} label="warnings found" />
+            {reviewer && <Figure value={`${reviewer.reviewsToday} of ${reviewer.dailyLimit}`} label="used in 24 hours" />}
+          </dl>
+        </Sheet>
+      )}
 
-      <Card>
-        <div className="flex flex-wrap items-center gap-3 border-b border-line p-3">
-          <div className="relative min-w-48 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" aria-hidden />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search reviews" placeholder="Search title, repository or number" className={`${field} w-full pl-9`} />
-          </div>
-          <select value={repo} onChange={(e) => setRepo(e.target.value)} aria-label="Repository" className={field}>
-            <option value="all">All repositories</option>
-            {repos.map((r) => <option key={r}>{r}</option>)}
-          </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value as ReviewStatus | 'all')} aria-label="Status" className={field}>
-            <option value="all">Any status</option>
-            <option value="pending">Queued</option>
-            <option value="processing">Reviewing</option>
-            <option value="complete">Complete</option>
-            <option value="failed">Failed</option>
-          </select>
-        </div>
-
-        {reviews === null ? (
-          error ? null : <div className="space-y-3 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
-        ) : all.length === 0 ? (
+      {reviews === null ? !error && <Sheet><SkeletonRows label="Loading reviews" /></Sheet> : all.length === 0 ? (
+        <Sheet>
           <EmptyState
             title="No reviews yet"
-            action={<a href={config.githubInstallUrl} className="text-sm font-medium text-brand hover:underline">Install the GitHub App</a>}
+            action={<ButtonLink href={config.githubInstallUrl} newTab>Install the GitHub App</ButtonLink>}
           >
-            Open a pull request on a connected repository, or start a review yourself.
+            Open a pull request on a connected repository and its review shows up here. You can also start one yourself with New review.
           </EmptyState>
-        ) : visible.length === 0 ? (
-          <EmptyState title="Nothing matches">Try a different search or filter.</EmptyState>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Pull request</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Findings</th>
-                  <th className="px-4 py-3 font-medium">Started</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {visible.map((r) => (
-                  <tr key={r.id} className="hover:bg-subtle/60">
-                    <td className="px-4 py-3">
-                      <Link to={`${base}/reviews/${r.id}`} className="font-medium hover:text-brand">{r.prTitle}</Link>
-                      <p className="mt-0.5 font-mono text-xs text-muted">{r.repoFullName} #{r.prNumber}</p>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3"><StatusBadge status={r.status} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-1.5">
-                        {r.status !== 'complete' ? <span className="text-muted">—</span>
-                          : r.counts.error + r.counts.warning + r.counts.suggestion === 0 ? <span className="text-muted">None</span>
-                          : (['error', 'warning', 'suggestion'] as const).filter((s) => r.counts[s] > 0).map((s) => <SeverityBadge key={s} severity={s} count={r.counts[s]} />)}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-muted">{formatDateTime(r.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        </Sheet>
+      ) : (
+        <Sheet>
+          <div className="space-y-3 border-b border-line p-3 sm:p-4">
+            <div className="flex flex-wrap gap-3">
+              <div className="relative min-w-0 flex-1 basis-60">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" aria-hidden />
+                <input type="search" value={query} onChange={(e) => setFilter('q', e.target.value)} aria-label="Search reviews" placeholder="Search title, repository or number" className="field w-full pl-9" />
+              </div>
+              <select value={repo} onChange={(e) => setFilter('repo', e.target.value)} aria-label="Repository" className="field max-w-full flex-1 basis-44 sm:flex-none">
+                <option value="">All repositories</option>
+                {repos.map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </div>
+            <div role="group" aria-label="Show" className="flex flex-wrap gap-x-5 gap-y-1">
+              {VIEWS.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={v.id === view.id}
+                  onClick={() => setFilter('view', v.id === 'all' ? '' : v.id)}
+                  className={cn('border-b-2 py-1 text-sm font-medium', v.id === view.id ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-fg')}
+                >
+                  {v.label} <span className="tabular-nums">{matching.filter(v.test).length}</span>
+                </button>
+              ))}
+            </div>
           </div>
-        )}
-      </Card>
+          {visible.length === 0 ? (
+            <EmptyState title="Nothing matches" action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Clear filters</Button>}>
+              No review fits this search and these filters.
+            </EmptyState>
+          ) : (
+            <ul>{visible.slice(0, limit).map((r) => <Row key={r.id} review={r} to={`${base}/reviews/${r.id}`} />)}</ul>
+          )}
+          {visible.length > limit && (
+            <div className="border-t border-line p-3 text-center">
+              <Button variant="secondary" onClick={() => setLimit((n) => n + PAGE)}>Show more ({visible.length - limit} left)</Button>
+            </div>
+          )}
+        </Sheet>
+      )}
 
-      {creating && <NewReviewDialog onClose={() => setCreating(false)} onCreated={(r) => navigate(`${base}/reviews/${r.id}`)} />}
-    </div>
+      {creating && (
+        <NewReviewDialog
+          onClose={() => setCreating(false)}
+          onCreated={(r) => { refresh(); navigate(`${base}/reviews/${r.id}`) }}
+        />
+      )}
+    </>
   )
 }
