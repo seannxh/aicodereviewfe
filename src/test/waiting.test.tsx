@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import html from '../../index.html?raw'
 import App from '../App'
 import { getMe } from '../api/auth'
 import { ApiError, SIGNED_OUT } from '../api/http'
@@ -42,7 +43,10 @@ beforeEach(() => {
   vi.mocked(getReviewer).mockResolvedValue(on)
   vi.mocked(getRules).mockResolvedValue(rules)
 })
-afterEach(() => { vi.useRealTimers() })
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
 
 describe('waiting for a button', () => {
   it('shows nothing for a quick answer', async () => {
@@ -115,6 +119,25 @@ describe('waiting for a button', () => {
     await pass(1000)
     expect(screen.queryByText('Trying again')).not.toBeInTheDocument()
     expect(screen.getByText('No reviews yet')).toBeInTheDocument()
+  })
+})
+
+describe('opening a page', () => {
+  it('shows the loading screen only when finding the session takes a moment', async () => {
+    vi.spyOn(performance, 'now').mockReturnValue(100)
+    vi.mocked(getMe).mockReturnValue(pending<never>().promise)
+    await openAt('/dashboard')
+    expect(screen.queryByText('Loading')).not.toBeInTheDocument()
+    await pass(500)
+    expect(screen.getByText('Loading')).toBeInTheDocument()
+  })
+
+  it('has a loading screen of its own until the app has arrived', () => {
+    const page = new DOMParser().parseFromString(html, 'text/html')
+    const boot = page.querySelector<HTMLElement>('#root #boot')
+    expect(boot?.hidden).toBe(true)
+    expect(boot?.textContent).toContain('Loading')
+    expect(page.getElementById('boot-slow')?.hidden).toBe(true)
   })
 })
 
