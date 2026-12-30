@@ -66,8 +66,8 @@ const fromSample = (sample: DemoReview, id: string, hours: number): Review =>
 
 /** Two months of made-up reviews, the same on every visit. */
 function history(): Review[] {
-  return Array.from({ length: 46 }, (_, i) => {
-    const hours = 22 + i * 29 + (i % 4) * 5
+  return Array.from({ length: 60 }, (_, i) => {
+    const hours = 22 + i * 17 + (i % 4) * 5
     const picked = TEMPLATES.filter((_, t) => (i * 5 + t * 7) % 11 < 4)
     const comments = picked.map((t, k) => fromTemplate(t, `old-${i}-${k}`, i < 3 ? null : (i + k) % 5 === 0 ? 'dismissed' : (i + k) % 6 === 1 && i < 12 ? null : 'fixed'))
     const failed = i === 5 || i === 31

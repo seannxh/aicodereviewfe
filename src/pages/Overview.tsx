@@ -4,8 +4,9 @@ import { ArrowRight, CheckCheck, GitPullRequest, OctagonAlert, Timer, type Lucid
 import CountUp from '../components/CountUp'
 import NewReviewButton from '../components/NewReviewButton'
 import ReviewRow from '../components/ReviewRow'
+import Photo from '../components/Photo'
 import { BarList, FindingsChart, Sparkline } from '../components/charts'
-import { Button, ButtonLink, Card, CardHeader, EmptyState, Notice, PageHeader, Segmented, Skeleton } from '../components/ui'
+import { Button, ButtonLink, Card, CardHeader, EmptyState, Notice, Segmented, Skeleton } from '../components/ui'
 import { config } from '../config/env'
 import { useDataSource } from '../lib/dataSource'
 import { averageSeconds, byRepository, daily, findingCount, greeting, inWindow, sum } from '../lib/stats'
@@ -24,7 +25,7 @@ const percentResolved = (reviews: Review[]) => {
 }
 
 function Figure({ index, icon: Icon, label, value, suffix, note, trend }: {
-  index: number; icon: LucideIcon; label: string; value: number | null; suffix?: string; note: string; trend?: number[]
+  index: number; icon: LucideIcon; label: string; value: number | null; suffix?: string; note: string; trend: number[]
 }) {
   return (
     <div className="card lift rise overflow-hidden" style={step(index)}>
@@ -35,7 +36,7 @@ function Figure({ index, icon: Icon, label, value, suffix, note, trend }: {
         <dd className="mt-3 font-display text-5xl font-extrabold leading-none">{value === null ? '–' : <CountUp value={value} suffix={suffix} />}</dd>
         <dd className="mt-1.5 text-sm font-semibold text-muted">{note}</dd>
       </div>
-      {trend ? <Sparkline values={trend} /> : <div className="h-10" />}
+      <Sparkline values={trend} />
     </div>
   )
 }
@@ -51,6 +52,7 @@ function Numbers({ reviews, days }: { reviews: Review[]; days: number }) {
   const perDay = daily(now, days)
   const errors = sum(now, (r) => r.counts.error)
   const waiting = sum(now, open)
+  const durations = now.filter((r) => r.status === 'complete').map((r) => averageSeconds([r]) ?? 0).reverse()
   const repositories = byRepository(now).filter((r) => r.findings > 0).slice(0, 5)
 
   return (
@@ -59,7 +61,7 @@ function Numbers({ reviews, days }: { reviews: Review[]; days: number }) {
         <Figure index={1} icon={GitPullRequest} label="Reviews" value={now.length} trend={perDay.map((d) => d.reviews)} note={compare(now.length, before.length, days)} />
         <Figure index={2} icon={OctagonAlert} label="Errors caught" value={errors} trend={perDay.map((d) => d.error)} note={compare(errors, sum(before, (r) => r.counts.error), days)} />
         <Figure index={3} icon={CheckCheck} label="Findings handled" value={percentResolved(now)} suffix="%" note={waiting === 0 ? 'Nothing left open' : `${waiting} still open`} trend={perDay.map((d) => d.error + d.warning + d.suggestion)} />
-        <Figure index={4} icon={Timer} label="Average review" value={averageSeconds(now)} suffix=" sec" note="From start to comments posted" />
+        <Figure index={4} icon={Timer} label="Average review" value={averageSeconds(now)} suffix=" sec" note="From start to comments posted" trend={durations} />
       </dl>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -95,9 +97,17 @@ export default function Overview() {
 
   return (
     <>
-      <PageHeader title={`${greeting()}${name ? `, ${name}` : ''}!`} action={<NewReviewButton />}>
-        Here’s what your reviewer has been up to.
-      </PageHeader>
+      <header className="rise on-bar relative isolate overflow-hidden rounded-3xl bg-bar text-on-bar shadow-xl">
+        <div className="absolute inset-y-0 right-0 -z-10 hidden w-3/5 sm:block" aria-hidden>
+          <Photo className="h-full" />
+          <div className="absolute inset-0 bg-gradient-to-r from-bar via-bar/60 to-bar/10" />
+        </div>
+        <div className="p-6 sm:p-9">
+          <h1 className="text-4xl font-extrabold leading-none tracking-tight sm:text-5xl">{`${greeting()}${name ? `, ${name}` : ''}!`}</h1>
+          <p className="mb-6 mt-3 text-lg font-semibold">Here’s what your reviewer has been up to.</p>
+          <NewReviewButton variant="sun" />
+        </div>
+      </header>
 
       {error && <Notice action={<Button variant="secondary" onClick={load}>Try again</Button>}>{error}</Notice>}
 

@@ -165,21 +165,21 @@ export function StatusPill({ status }: { status: ReviewStatus }) {
 
 const SEVERITY_ICON: Record<Severity, typeof Clock> = { error: OctagonAlert, warning: AlertTriangle, suggestion: Lightbulb }
 
-export function SeverityPill({ severity, count }: { severity: Severity; count?: number }) {
+export function SeverityPill({ severity, count, short }: { severity: Severity; count?: number; short?: boolean }) {
   const { label, pill } = severityStyle[severity]
   const Icon = SEVERITY_ICON[severity]
   return (
     <span className={cn('inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-extrabold tabular-nums', pill)}>
       <Icon className="h-4 w-4" aria-hidden />
-      {count === undefined ? label : `${count} ${label.toLowerCase()}${count === 1 ? '' : 's'}`}
+      {count === undefined ? label : <span>{count}<span className={cn(short && 'sr-only')}> {label.toLowerCase()}{count === 1 ? '' : 's'}</span></span>}
     </span>
   )
 }
 
-export function Tally({ counts }: { counts: Review['counts'] }) {
+export function Tally({ counts, short }: { counts: Review['counts']; short?: boolean }) {
   const present = SEVERITIES.filter((s) => counts[s] > 0)
   if (present.length === 0) return <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-ok/10 px-2.5 text-[13px] font-extrabold text-ok"><Check className="h-4 w-4" aria-hidden /> All clear</span>
-  return <span className="flex flex-wrap gap-1.5">{present.map((s) => <SeverityPill key={s} severity={s} count={counts[s]} />)}</span>
+  return <span className="flex flex-wrap gap-1.5">{present.map((s) => <SeverityPill key={s} severity={s} count={counts[s]} short={short} />)}</span>
 }
 
 export function Skeleton({ className }: { className?: string }) {

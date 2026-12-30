@@ -55,6 +55,7 @@
     --bar: 48 9 19;
     color-scheme: dark;
   }
+  html { scrollbar-gutter: stable; }
   html, body, #root { min-height: 100%; }
   body { @apply bg-bg text-fg font-sans antialiased; }
   h1, h2, h3 { @apply font-display; text-wrap: balance; }

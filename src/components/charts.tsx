@@ -21,7 +21,7 @@ export function FindingsChart({ days }: { days: Day[] }) {
       </ul>
       <div className="relative mt-4 h-56 pl-8" aria-hidden onMouseLeave={() => setActive(null)}>
         {[1, 0.5, 0].map((at) => (
-          <div key={at} className="absolute inset-x-0 flex items-center" style={{ bottom: `${at * 100}%` }}>
+          <div key={at} className="absolute inset-x-0 flex translate-y-1/2 items-center" style={{ bottom: `${at * 100}%` }}>
             <span className="w-6 text-right text-xs font-bold tabular-nums text-muted">{top * at}</span>
             <span className="ml-2 h-px flex-1 bg-line" />
           </div>
