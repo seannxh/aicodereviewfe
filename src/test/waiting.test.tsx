@@ -136,7 +136,7 @@ describe('opening a page', () => {
     const page = new DOMParser().parseFromString(html, 'text/html')
     const boot = page.querySelector<HTMLElement>('#root #boot')
     expect(boot?.hidden).toBe(true)
-    expect(boot).toHaveTextContent('Loading')
+    expect(boot?.textContent).toContain('Loading')
     expect(page.getElementById('boot-slow')?.hidden).toBe(true)
   })
 })
