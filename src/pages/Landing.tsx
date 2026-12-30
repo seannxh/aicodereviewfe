@@ -24,7 +24,7 @@ const sample = demoReviews[0]
 const demoLink = 'inline-flex h-14 items-center justify-center gap-2 rounded-2xl px-7 text-lg font-extrabold transition active:scale-95'
 
 export default function Landing() {
-  useTitle('Pull request reviews with Claude')
+  useTitle()
   const loginFailed = new URLSearchParams(window.location.search).get('error') === 'login'
 
   return (

@@ -36,6 +36,7 @@ describe('session', () => {
     vi.mocked(getMe).mockRejectedValue(new ApiError('no', 401))
     openAt('/dashboard')
     expect(await screen.findByText('One last look before your code ships')).toBeInTheDocument()
+    expect(document.title).toBe('ReviewAI')
   })
 
   it('waits for a sleeping server instead of treating it as signed out', async () => {
@@ -55,6 +56,7 @@ describe('session', () => {
   it('says when a page does not exist', async () => {
     openAt('/nope')
     expect(await screen.findByText('Page not found')).toBeInTheDocument()
+    expect(document.title).toBe('ReviewAI | Page not found')
   })
 })
 
