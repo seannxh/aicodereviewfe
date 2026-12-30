@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ButtonLink, Logo, ThemeButton } from './ui'
-import { config } from '../config/env'
+import SignInLink from './SignInLink'
+import { Logo, ThemeButton } from './ui'
 
 export default function PublicHeader() {
   return (
@@ -9,7 +9,7 @@ export default function PublicHeader() {
         <Link to="/" aria-label="ReviewAI home" className="rounded-2xl"><Logo /></Link>
         <div className="flex items-center gap-2">
           <ThemeButton className="hover:bg-white/10" />
-          <ButtonLink href={config.githubLoginUrl} variant="sun">Sign in</ButtonLink>
+          <SignInLink variant="sun">Sign in</SignInLink>
         </div>
       </div>
     </header>

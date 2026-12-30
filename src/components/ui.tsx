@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react'
 import { AlertTriangle, Check, CheckCircle2, Clock, Copy, Lightbulb, Loader2, Moon, OctagonAlert, Sun, X, XCircle } from 'lucide-react'
 import Buddy, { type Mood } from './Buddy'
 import { cn } from '../lib/cn'
@@ -18,11 +18,11 @@ const base = 'inline-flex h-11 shrink-0 items-center justify-center gap-2 whites
 export type Variant = keyof typeof variants
 
 /** Button styles for links that act like buttons. */
-export function ButtonLink({ href, variant = 'primary', className, children, newTab }: {
-  href: string; variant?: Variant; className?: string; children: ReactNode; newTab?: boolean
+export function ButtonLink({ href, variant = 'primary', className, children, newTab, onClick }: {
+  href: string; variant?: Variant; className?: string; children: ReactNode; newTab?: boolean; onClick?: MouseEventHandler
 }) {
   return (
-    <a href={href} className={cn(base, variants[variant], className)} {...(newTab && { target: '_blank', rel: 'noopener noreferrer' })}>
+    <a href={href} onClick={onClick} className={cn(base, variants[variant], className)} {...(newTab && { target: '_blank', rel: 'noopener noreferrer' })}>
       {children}
     </a>
   )

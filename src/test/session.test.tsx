@@ -1,16 +1,19 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import { getMe } from '../api/auth'
+import { getMe, logout } from '../api/auth'
 import { ApiError, SIGNED_OUT } from '../api/http'
 import { getReviewer, setReviewer } from '../api/reviewer'
 import { getReviews } from '../api/reviews'
+import { signingIn } from '../api/session'
+import { leave } from '../lib/leave'
 import type { ReviewerState } from '../types'
 
 vi.mock('../api/auth')
 vi.mock('../api/reviews')
 vi.mock('../api/reviewer')
+vi.mock('../lib/leave')
 
 const user = { githubUsername: 'octo', name: 'Octo', avatarUrl: '' }
 const on: ReviewerState = { on: true, canChange: true, offBy: null, offSince: null, reviewsToday: 0, dailyLimit: 20, repositories: [] }
@@ -22,6 +25,7 @@ const openAt = (path: string) => {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  signingIn.end()
   vi.mocked(getMe).mockResolvedValue(user)
   vi.mocked(getReviews).mockResolvedValue([])
   vi.mocked(getReviewer).mockResolvedValue(on)
@@ -51,6 +55,72 @@ describe('session', () => {
   it('says when a page does not exist', async () => {
     openAt('/nope')
     expect(await screen.findByText('Page not found')).toBeInTheDocument()
+  })
+})
+
+describe('signing in', () => {
+  const signedOut = () => vi.mocked(getMe).mockRejectedValue(new ApiError('no', 401))
+
+  it('shows a loading screen on the way to GitHub, which can be cancelled', async () => {
+    signedOut()
+    openAt('/')
+    await userEvent.click(screen.getByRole('link', { name: 'Sign in with GitHub' }))
+    expect(await screen.findByText('Taking you to GitHub')).toBeInTheDocument()
+    expect(leave).toHaveBeenCalledWith('/oauth2/authorization/github')
+    expect(signingIn.underWay()).toBe(true)
+
+    // Back from GitHub restores the page as it was left
+    act(() => { window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })) })
+    expect(screen.queryByText('Taking you to GitHub')).not.toBeInTheDocument()
+  })
+
+  it('waits for a sleeping server before going to GitHub', async () => {
+    vi.mocked(getMe).mockRejectedValue(new ApiError('waking', 503))
+    openAt('/')
+    await userEvent.click(screen.getByRole('link', { name: 'Sign in with GitHub' }))
+    expect(await screen.findByText('Waking the server', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(leave).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText('Waking the server')).not.toBeInTheDocument()
+  })
+
+  it('says it is signing in on the way back, then opens the overview', async () => {
+    signingIn.start()
+    openAt('/dashboard')
+    expect(screen.getByText('Signing you in')).toBeInTheDocument()
+    expect(await screen.findByText('No reviews yet')).toBeInTheDocument()
+    expect(signingIn.underWay()).toBe(false)
+  })
+
+  it('offers another try when GitHub sends someone back without a session', async () => {
+    signedOut()
+    signingIn.start()
+    openAt('/dashboard')
+    expect(await screen.findByRole('alert')).toHaveTextContent('cancelled or didn’t go through')
+    expect(screen.getByRole('link', { name: 'Try again' })).toBeInTheDocument()
+  })
+})
+
+describe('signing out', () => {
+  it('shows a loading screen until the session has ended', async () => {
+    let finish = () => {}
+    vi.mocked(logout).mockReturnValue(new Promise((done) => { finish = done }))
+    openAt('/dashboard')
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByText('Signing you out')).toBeInTheDocument()
+    expect(leave).not.toHaveBeenCalled()
+    finish()
+    await waitFor(() => expect(leave).toHaveBeenCalledWith('/'))
+  })
+
+  it('says so when signing out fails, instead of pretending', async () => {
+    vi.mocked(logout).mockRejectedValue(new ApiError('down', 503))
+    openAt('/dashboard')
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByText('You’re still signed in')).toBeInTheDocument()
+    expect(leave).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Stay signed in' }))
+    expect(screen.getByText('No reviews yet')).toBeInTheDocument()
   })
 })
 

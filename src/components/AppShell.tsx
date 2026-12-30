@@ -4,8 +4,8 @@ import { FolderGit2, LayoutDashboard, ListChecks, LogOut, Play, Search, ShieldCh
 import Buddy from './Buddy'
 import CommandPalette from './CommandPalette'
 import ReviewerProvider from './ReviewerProvider'
+import SigningOut from './SigningOut'
 import { Button, Logo, Notice, Skeleton, Switch, ThemeButton } from './ui'
-import { logout } from '../api/auth'
 import { useDataSource } from '../lib/dataSource'
 import { EVERYTHING, useReviewer } from '../lib/reviewer'
 import { formatRelative } from '../lib/formatDate'
@@ -18,15 +18,6 @@ const NAV = [
   { to: '/repositories', label: 'Repositories', icon: FolderGit2 },
   { to: '/rules', label: 'Rules', icon: ShieldCheck },
 ]
-
-async function signOutOfServer() {
-  try {
-    await logout()
-  } finally {
-    // full reload so no signed-in state survives
-    window.location.assign('/')
-  }
-}
 
 interface ShellProps {
   user: User
@@ -97,10 +88,11 @@ function OffNotice() {
   )
 }
 
-export default function AppShell({ user, onSignOut = signOutOfServer, signOutLabel = 'Sign out', notice, extraLink }: ShellProps) {
+export default function AppShell({ user, onSignOut, signOutLabel = 'Sign out', notice, extraLink }: ShellProps) {
   const { base } = useDataSource()
   const { pathname } = useLocation()
   const [searching, setSearching] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const links = [...NAV, ...(extraLink ? [{ ...extraLink, icon: Play }] : [])]
 
   useEffect(() => {
@@ -153,7 +145,7 @@ export default function AppShell({ user, onSignOut = signOutOfServer, signOutLab
               <MainSwitch />
               <ThemeButton className="text-muted hover:bg-sun/30 hover:text-fg" />
               <img src={user.avatarUrl} alt="" title={`@${user.githubUsername}`} referrerPolicy="no-referrer" className="hidden h-10 w-10 rounded-2xl bg-sun/40 sm:block" />
-              <button type="button" onClick={onSignOut} aria-label={signOutLabel} title={signOutLabel} className="grid h-11 w-11 place-items-center rounded-2xl text-muted transition hover:bg-sun/30 hover:text-fg active:scale-90">
+              <button type="button" onClick={onSignOut ?? (() => setLeaving(true))} aria-label={signOutLabel} title={signOutLabel} className="grid h-11 w-11 place-items-center rounded-2xl text-muted transition hover:bg-sun/30 hover:text-fg active:scale-90">
                 <LogOut className="h-5 w-5" aria-hidden />
               </button>
             </div>
@@ -166,6 +158,7 @@ export default function AppShell({ user, onSignOut = signOutOfServer, signOutLab
           <Outlet context={user} />
         </main>
       </div>
+      {leaving && <SigningOut onStay={() => setLeaving(false)} />}
       {searching && <CommandPalette onClose={() => setSearching(false)} />}
     </ReviewerProvider>
   )
