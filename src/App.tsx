@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AppShell from './components/AppShell'
+import SignInLink from './components/SignInLink'
 import { ButtonLink } from './components/ui'
 import Landing from './pages/Landing'
 import Overview from './pages/Overview'
@@ -13,42 +14,25 @@ import Message from './pages/Message'
 import Demo from './pages/Demo'
 import DemoSignIn from './pages/DemoSignIn'
 import DemoApp from './pages/DemoApp'
-import { getMe } from './api/auth'
-import { ApiError, SIGNED_OUT } from './api/http'
-import { config } from './config/env'
+import { SIGNED_OUT } from './api/http'
+import { signingIn, whoIsSignedIn } from './api/session'
 import type { User } from './types'
-
-const RETRY_MS = 4000
-const MAX_TRIES = 15
 
 type Session = { status: 'checking' | 'unreachable' | 'out' | 'expired' } | { status: 'in'; user: User }
 
 function useSession() {
   const [session, setSession] = useState<Session>({ status: 'checking' })
   const [round, setRound] = useState(0)
+  // set before leaving for GitHub, so this is the way back
+  const [returning] = useState(signingIn.underWay)
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let stopped = false
-    const check = async (tries: number) => {
-      try {
-        const user = await getMe()
-        if (!stopped) setSession({ status: 'in', user })
-      } catch (e) {
-        if (stopped) return
-        // only a clear answer from the server means "signed out"; a sleeping server is not one
-        const status = e instanceof ApiError ? e.status : undefined
-        if (status !== undefined && status < 500) setSession({ status: 'out' })
-        else if (tries >= MAX_TRIES) setSession({ status: 'unreachable' })
-        else timer = setTimeout(() => check(tries + 1), RETRY_MS)
-      }
-    }
-    check(1)
-    return () => {
-      stopped = true
-      clearTimeout(timer)
-    }
-  }, [round])
+  useEffect(() => whoIsSignedIn(
+    (user) => {
+      signingIn.end()
+      setSession(user ? { status: 'in', user } : { status: 'out' })
+    },
+    () => setSession({ status: 'unreachable' }),
+  ), [round])
 
   useEffect(() => {
     const expire = () => setSession({ status: 'expired' })
@@ -61,17 +45,17 @@ function useSession() {
     setRound((r) => r + 1)
   }, [])
 
-  return { session, retry }
+  return { session, retry, returning }
 }
 
 /** Everything that depends on whether someone is signed in. */
 function SignedInRoutes() {
-  const { session, retry } = useSession()
+  const { session, retry, returning } = useSession()
   const { pathname } = useLocation()
 
   if (session.status === 'expired') {
     return (
-      <Message title="Your sign-in expired" action={<ButtonLink href={config.githubLoginUrl}>Sign in with GitHub</ButtonLink>}>
+      <Message title="Your sign-in expired" action={<SignInLink>Sign in with GitHub</SignInLink>}>
         GitHub asks for a new sign-in from time to time. Your reviews and settings are unchanged.
       </Message>
     )
@@ -79,15 +63,17 @@ function SignedInRoutes() {
 
   // show the public home page at once, even while a sleeping server wakes up
   if ((session.status === 'checking' || session.status === 'unreachable') && pathname !== '/') {
-    return <Loading failed={session.status === 'unreachable'} onRetry={retry} />
+    return <Loading signingIn={returning} failed={session.status === 'unreachable'} onRetry={retry} />
   }
 
   const signedIn = session.status === 'in'
+  // back from GitHub without a session: say so instead of just showing the home page
+  const home = returning ? '/?error=login' : '/'
   return (
     <Routes>
       <Route path="/" element={signedIn ? <Navigate to="/dashboard" replace /> : <Landing />} />
       <Route path="/install" element={<Navigate to="/repositories" replace />} />
-      <Route element={signedIn ? <AppShell user={session.user} /> : <Navigate to="/" replace />}>
+      <Route element={signedIn ? <AppShell user={session.user} /> : <Navigate to={home} replace />}>
         <Route path="/dashboard" element={<Overview />} />
         <Route path="/reviews" element={<Reviews />} />
         <Route path="/rules" element={<Rules />} />

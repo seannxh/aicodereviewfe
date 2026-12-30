@@ -5,8 +5,8 @@ import Finding from '../components/Finding'
 import Photo from '../components/Photo'
 import PublicHeader from '../components/PublicHeader'
 import Walkthrough from '../components/Walkthrough'
-import { ButtonLink, Notice } from '../components/ui'
-import { config } from '../config/env'
+import SignInLink from '../components/SignInLink'
+import { Notice } from '../components/ui'
 import { demoReviews } from '../lib/demoData'
 import { step } from '../lib/step'
 import { useTitle } from '../lib/useTitle'
@@ -31,7 +31,7 @@ export default function Landing() {
     <div className="overflow-x-clip">
       <PublicHeader />
       <main>
-        {loginFailed && <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8"><Notice>GitHub sign-in didn’t complete. Please try again.</Notice></div>}
+        {loginFailed && <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-8"><Notice action={<SignInLink>Try again</SignInLink>}>The GitHub sign-in was cancelled or didn’t go through. Nothing was changed.</Notice></div>}
 
         <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-8 lg:grid-cols-2 lg:py-24">
           <div>
@@ -41,7 +41,7 @@ export default function Landing() {
             </p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={step(4)}>
               <Link to="/demo" className={`${demoLink} bg-brand text-on-brand hover:bg-brand/90`}>Try the demo <ArrowRight className="h-5 w-5" strokeWidth={3} aria-hidden /></Link>
-              <ButtonLink href={config.githubLoginUrl} variant="secondary" className="h-14 px-7 text-lg">Sign in with GitHub</ButtonLink>
+              <SignInLink variant="secondary" className="h-14 px-7 text-lg">Sign in with GitHub</SignInLink>
             </div>
             <p className="rise mt-4 font-semibold text-muted" style={step(5)}>The demo needs no account. Reviews on your own code are invite-only.</p>
           </div>

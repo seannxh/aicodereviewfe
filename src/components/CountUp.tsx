@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-
-const still = () => typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches
+import { still } from '../lib/motion'
 
 /** Counts up to a number when it first appears or changes. */
 export default function CountUp({ value, suffix = '' }: { value: number; suffix?: string }) {
