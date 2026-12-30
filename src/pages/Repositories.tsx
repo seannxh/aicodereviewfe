@@ -1,8 +1,11 @@
-import { ButtonLink, EmptyState, Sheet, SkeletonRows, Switch } from '../components/ui'
-import { useReviewer } from '../lib/reviewer'
-import { formatRelative } from '../lib/formatDate'
-import { useTitle } from '../lib/useTitle'
+import { FolderGit2 } from 'lucide-react'
+import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, SkeletonRows, Switch } from '../components/ui'
 import { config } from '../config/env'
+import { cn } from '../lib/cn'
+import { formatRelative } from '../lib/formatDate'
+import { useReviewer } from '../lib/reviewer'
+import { step } from '../lib/step'
+import { useTitle } from '../lib/useTitle'
 
 const STEPS = [
   { title: 'Install the GitHub App', text: 'Choose the repositories it can see. It reads code and writes pull request reviews, nothing else.' },
@@ -13,17 +16,18 @@ const STEPS = [
 function Switches() {
   const { state, loading, changing, setRepository } = useReviewer()
 
-  if (loading) return <SkeletonRows rows={3} label="Loading repositories" />
-  if (!state) return <EmptyState title="Switches aren’t available">The server didn’t say which repositories are on. Reload the page to try again.</EmptyState>
-  if (state.repositories.length === 0) return <EmptyState title="No repositories yet">A repository shows up here after its first review.</EmptyState>
+  if (loading) return <Card><SkeletonRows rows={3} label="Loading repositories" /></Card>
+  if (!state) return <Card><EmptyState mood="worried" title="Switches aren’t available">The server didn’t say which repositories are on. Reload the page to try again.</EmptyState></Card>
+  if (state.repositories.length === 0) return <Card><EmptyState title="No repositories yet">A repository shows up here after its first review.</EmptyState></Card>
 
   return (
-    <ul>
-      {state.repositories.map((r) => (
-        <li key={r.repository} className="flex items-center justify-between gap-4 border-b border-line px-4 py-4 last:border-0 sm:px-6">
-          <div className="min-w-0">
-            <p className="truncate font-mono text-sm font-medium">{r.repository}</p>
-            <p className="mt-0.5 text-sm text-muted">
+    <ul className="grid gap-4 md:grid-cols-2">
+      {state.repositories.map((r, i) => (
+        <li key={r.repository} className="card lift rise flex items-center gap-4 p-5" style={step(i)}>
+          <span className={cn('grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition-colors', r.on && state.on ? 'bg-sun text-[#2a0d13]' : 'bg-muted/15 text-muted')}><FolderGit2 className="h-6 w-6" aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-lg font-bold leading-tight">{r.repository}</p>
+            <p className="text-sm font-semibold text-muted">
               {!r.on ? `Off${r.offBy && r.offSince ? `, turned off by @${r.offBy} ${formatRelative(r.offSince)}` : ''}`
                 : !state.on ? 'Paused by the main switch'
                 : 'Reviews every new pull request'}
@@ -48,32 +52,25 @@ export default function Repositories() {
 
   return (
     <>
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Repositories</h1>
-        <p className="mt-2 max-w-2xl text-sm">Turn reviews off for one repository here, or for all of them with the switch at the top of the page.</p>
-      </div>
-      <Sheet><Switches /></Sheet>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
-        <h2 className="text-xl font-semibold tracking-tight">Connect another repository</h2>
-        <ButtonLink href={config.githubInstallUrl} newTab>Install the GitHub App</ButtonLink>
-      </div>
-      <Sheet>
-        <ol>
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="pad-row border-b border-line last:border-0">
-              <span className="pad-margin pt-[1.15rem]">{i + 1}</span>
-              <div className="px-4 py-4">
-                <p className="font-medium">{step.title}</p>
-                <p className="mt-0.5 max-w-2xl text-sm text-muted">{step.text}</p>
-              </div>
+      <PageHeader title="Repositories">
+        Turn reviews off for one repository here, or for all of them with the switch at the top of the page.
+      </PageHeader>
+      <Switches />
+      <Card className="rise" style={step(4)}>
+        <CardHeader title="Connect another repository" action={<ButtonLink href={config.githubInstallUrl} newTab>Install the GitHub App</ButtonLink>} />
+        <ol className="grid gap-6 p-5 sm:p-6 md:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-brand font-display text-xl font-extrabold text-on-brand">{i + 1}</span>
+              <p className="mt-3 font-display text-lg font-bold">{s.title}</p>
+              <p className="mt-1 text-[15px] font-semibold text-muted">{s.text}</p>
             </li>
           ))}
         </ol>
-      </Sheet>
-      <p className="max-w-2xl text-sm">
-        Only repository owners allowed on this server are reviewed. If a pull request is ignored, ask the person who runs it to add the owner.
-      </p>
+        <p className="border-t border-line px-5 py-4 text-sm font-semibold text-muted sm:px-6">
+          Only repository owners allowed on this server are reviewed. If a pull request is ignored, ask the person who runs it to add the owner.
+        </p>
+      </Card>
     </>
   )
 }

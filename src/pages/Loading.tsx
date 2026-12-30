@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Button, Logo, Sheet, Skeleton, SkeletonRows } from '../components/ui'
+import Buddy from '../components/Buddy'
+import { Button } from '../components/ui'
 import { useTitle } from '../lib/useTitle'
 
-/** The app's outline while it finds out who is signed in. Explains itself if that takes a while. */
+/** Shown while the app finds out who is signed in. Explains itself if that takes a while. */
 export default function Loading({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   const [slow, setSlow] = useState(false)
   useTitle('Loading')
@@ -13,36 +14,25 @@ export default function Loading({ failed, onRetry }: { failed: boolean; onRetry:
   }, [])
 
   return (
-    <div>
-      <header className="bg-bar text-on-bar">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Logo />
-          <Skeleton className="h-6 w-28 bg-on-bar/20" />
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <div role="status" className="min-h-16">
-          {failed ? (
-            <>
-              <h1 className="text-xl font-semibold">The server isn’t answering</h1>
-              <p className="mt-1 max-w-xl text-sm text-muted">It didn’t wake up after several tries. Your reviews are safe; try again in a few minutes.</p>
-              <Button className="mt-4" onClick={onRetry}>Try again</Button>
-            </>
-          ) : slow ? (
-            <>
-              <h1 className="text-xl font-semibold">Waking the server</h1>
-              <p className="mt-1 max-w-xl text-sm text-muted">It sleeps when nobody is using it, so the first visit can take a minute or two. This page opens by itself.</p>
-            </>
-          ) : (
-            <>
-              <span className="sr-only">Loading</span>
-              <Skeleton className="h-7 w-40" />
-              <Skeleton className="mt-3 h-4 w-72 max-w-full" />
-            </>
-          )}
-        </div>
-        {!failed && <Sheet><SkeletonRows label="Loading reviews" /></Sheet>}
-      </main>
-    </div>
+    <main className="grid min-h-screen place-items-center px-6 py-16">
+      <div role="status" className="flex max-w-md flex-col items-center text-center">
+        <Buddy mood={failed ? 'worried' : 'busy'} className="h-32 w-32" />
+        {failed ? (
+          <>
+            <h1 className="mt-6 text-3xl font-extrabold">The server isn’t answering</h1>
+            <p className="mt-2 font-semibold text-muted">It didn’t wake up after several tries. Your reviews are safe; try again in a few minutes.</p>
+            <Button className="mt-6" onClick={onRetry}>Try again</Button>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-6 text-3xl font-extrabold">{slow ? 'Waking the server' : 'Loading'}</h1>
+            <div className="shimmer mt-4 h-2.5 w-56 rounded-full" aria-hidden />
+            <p className="mt-4 min-h-[4.5rem] font-semibold text-muted">
+              {slow && 'It sleeps when nobody is using it, so the first visit can take a minute or two. This page opens by itself.'}
+            </p>
+          </>
+        )}
+      </div>
+    </main>
   )
 }

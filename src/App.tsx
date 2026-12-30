@@ -3,7 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import AppShell from './components/AppShell'
 import { ButtonLink } from './components/ui'
 import Landing from './pages/Landing'
-import Dashboard from './pages/Dashboard'
+import Overview from './pages/Overview'
+import Reviews from './pages/Reviews'
+import Rules from './pages/Rules'
 import ReviewDetail from './pages/ReviewDetail'
 import Repositories from './pages/Repositories'
 import Loading from './pages/Loading'
@@ -86,7 +88,9 @@ function SignedInRoutes() {
       <Route path="/" element={signedIn ? <Navigate to="/dashboard" replace /> : <Landing />} />
       <Route path="/install" element={<Navigate to="/repositories" replace />} />
       <Route element={signedIn ? <AppShell user={session.user} /> : <Navigate to="/" replace />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Overview />} />
+        <Route path="/reviews" element={<Reviews />} />
+        <Route path="/rules" element={<Rules />} />
         <Route path="/reviews/:id" element={<ReviewDetail />} />
         <Route path="/repositories" element={<Repositories />} />
       </Route>

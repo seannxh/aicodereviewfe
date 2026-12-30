@@ -20,7 +20,7 @@ describe('Demo', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Run review' }))
     expect(await screen.findByText(/allows SQL injection/)).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('tab', { name: /money transfer/i }))
+    await userEvent.click(screen.getByRole('button', { name: /money transfer/i }))
     expect(screen.queryByText(/allows SQL injection/)).not.toBeInTheDocument()
   })
 

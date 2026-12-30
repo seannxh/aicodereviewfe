@@ -2,8 +2,8 @@ import type { Severity } from '../types'
 
 export const SEVERITIES: Severity[] = ['error', 'warning', 'suggestion']
 
-export const severityStyle: Record<Severity, { label: string; text: string; mark: string }> = {
-  error: { label: 'Error', text: 'text-danger', mark: 'bg-danger' },
-  warning: { label: 'Warning', text: 'text-warn', mark: 'bg-warn' },
-  suggestion: { label: 'Suggestion', text: 'text-info', mark: 'bg-info' },
+export const severityStyle: Record<Severity, { label: string; pill: string; mark: string; edge: string }> = {
+  error: { label: 'Error', pill: 'bg-danger/10 text-danger', mark: 'bg-mark-error', edge: 'border-mark-error' },
+  warning: { label: 'Warning', pill: 'bg-warn/10 text-warn', mark: 'bg-mark-warning', edge: 'border-mark-warning' },
+  suggestion: { label: 'Suggestion', pill: 'bg-info/10 text-info', mark: 'bg-mark-suggestion', edge: 'border-mark-suggestion' },
 }

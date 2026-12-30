@@ -41,15 +41,15 @@ export default function NewReviewDialog({ onClose, onCreated }: { onClose: () =>
   return (
     <Dialog title="New review" onClose={close}>
       <form onSubmit={submit} className="space-y-4" noValidate>
-        <label className="block text-sm font-medium">
+        <label className="block font-bold">
           Repository or pull request URL
-          <input value={repository} onChange={(e) => changeRepository(e.target.value)} placeholder="owner/name" autoComplete="off" spellCheck={false} className="field mt-1.5 h-10 w-full" />
+          <input value={repository} onChange={(e) => changeRepository(e.target.value)} placeholder="owner/name" autoComplete="off" spellCheck={false} className="field mt-1.5 w-full" />
         </label>
-        <label className="block text-sm font-medium">
+        <label className="block font-bold">
           Pull request number
-          <input value={number} onChange={(e) => setNumber(e.target.value)} inputMode="numeric" placeholder="42" autoComplete="off" className="field mt-1.5 h-10 w-full" />
+          <input value={number} onChange={(e) => setNumber(e.target.value)} inputMode="numeric" placeholder="42" autoComplete="off" className="field mt-1.5 w-full" />
         </label>
-        <p className="text-sm text-muted">You need write access to the repository. Findings are posted on the pull request.</p>
+        <p className="text-sm font-semibold text-muted">You need write access to the repository. Findings are posted on the pull request.</p>
         {error && <Notice>{error}</Notice>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={close} disabled={saving}>Cancel</Button>

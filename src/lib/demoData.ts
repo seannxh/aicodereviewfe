@@ -41,7 +41,7 @@ export const demoReviews: DemoReview[] = [
     ],
     summary: 'Adds a user lookup with audit logging. The query is built from raw input, so this should not merge as is.',
     findings: [
-      { line: 41, severity: 'error', comment: 'The query concatenates user input, which allows SQL injection.', suggestion: 'Bind the value: WHERE id = ? and pass id as a parameter.' },
+      { line: 41, severity: 'error', comment: 'The query concatenates user input, which allows SQL injection.', suggestion: 'Use WHERE id = ? and pass id as a parameter.' },
       { line: 42, severity: 'warning', comment: 'The writer is never closed, so file handles leak and buffered lines can be lost.', suggestion: 'Open it in a try-with-resources block.' },
       { line: 44, severity: 'suggestion', comment: 'A missing user throws instead of returning an empty result.', suggestion: 'Return Optional<User> and handle the empty case.' },
     ],

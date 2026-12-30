@@ -1,4 +1,5 @@
 export type ReviewStatus = 'pending' | 'processing' | 'complete' | 'failed'
+export type Resolution = 'fixed' | 'dismissed'
 export type Severity = 'error' | 'warning' | 'suggestion'
 
 /** GET /api/auth/me */
@@ -16,6 +17,8 @@ export interface ReviewComment {
   comment: string
   suggestion: string | null
   postedToGithub: boolean
+  /** null while the finding is open */
+  resolution: Resolution | null
 }
 
 export interface Review {
@@ -33,7 +36,8 @@ export interface Review {
   errorMessage: string | null
   createdAt: string
   completedAt: string | null
-  counts: Record<Severity, number>
+  /** `resolved` counts findings marked fixed or dismissed. */
+  counts: Record<Severity, number> & { resolved?: number }
   /** Only present on the single-review endpoint. */
   comments: ReviewComment[] | null
 }
@@ -57,4 +61,17 @@ export interface ReviewerState {
   reviewsToday: number
   dailyLimit: number
   repositories: RepositoryState[]
+}
+
+/** GET /api/reviewer/rules */
+export interface Rules {
+  instructions: string
+  /** Least serious finding to keep. */
+  minSeverity: Severity
+}
+
+/** Lines of a file around one finding. */
+export interface Snippet {
+  firstLine: number
+  lines: string[]
 }

@@ -3,59 +3,99 @@
 @tailwind utilities;
 
 /*
- * A yellow legal pad marked up in red pen: yellow pages, cream sheets, deep maroon ink.
+ * Soft yellow pages, white cards, deep maroon ink.
  * Text colours were checked for at least 4.5:1 contrast on bg, surface and subtle in both themes.
+ * The three mark-* chart colours were checked for colour-blind separation.
  */
 @layer base {
   :root {
-    --bg: 248 214 109;
-    --surface: 255 251 238;
-    --subtle: 252 241 204;
-    --line: 232 212 152;
-    --edge: 207 166 62;
-    --fg: 46 10 18;
-    --muted: 106 64 54;
-    --brand: 116 18 42;
-    --on-brand: 255 251 238;
-    --danger: 179 38 30;
-    --warn: 138 75 0;
-    --info: 31 78 121;
-    --ok: 35 97 58;
-    --bar: 90 14 32;
-    --on-bar: 248 214 109;
+    --bg: 255 245 207;
+    --surface: 255 255 255;
+    --subtle: 255 249 230;
+    --line: 241 228 184;
+    --edge: 217 190 110;
+    --fg: 42 13 19;
+    --muted: 111 81 72;
+    --brand: 122 21 48;
+    --on-brand: 255 245 207;
+    --sun: 247 201 72;
+    --danger: 163 24 47;
+    --warn: 143 82 0;
+    --info: 36 94 158;
+    --ok: 34 99 59;
+    --mark-error: 163 24 47;
+    --mark-warning: 199 119 0;
+    --mark-suggestion: 47 109 181;
+    --code: 42 13 19;
+    --code-fg: 246 231 210;
+    --bar: 78 11 27;
+    --on-bar: 255 236 184;
     color-scheme: light;
   }
   .dark {
-    --bg: 28 9 14;
+    --bg: 27 8 13;
     --surface: 42 16 24;
-    --subtle: 57 24 34;
-    --line: 75 36 48;
-    --edge: 75 36 48;
-    --fg: 249 235 200;
-    --muted: 205 174 154;
-    --brand: 244 203 88;
-    --on-brand: 46 10 18;
-    --danger: 255 154 140;
+    --subtle: 54 22 34;
+    --line: 74 35 48;
+    --edge: 107 58 72;
+    --fg: 251 239 210;
+    --muted: 207 177 160;
+    --brand: 247 201 72;
+    --on-brand: 42 13 19;
+    --sun: 247 201 72;
+    --danger: 255 154 165;
     --warn: 247 185 85;
     --info: 156 199 240;
     --ok: 143 211 162;
-    --bar: 58 12 24;
+    --mark-error: 229 86 107;
+    --mark-warning: 201 133 0;
+    --mark-suggestion: 79 143 219;
+    --code: 20 5 9;
+    --code-fg: 246 231 210;
+    --bar: 48 9 19;
     color-scheme: dark;
   }
   html, body, #root { min-height: 100%; }
   body { @apply bg-bg text-fg font-sans antialiased; }
-  h1, h2, h3 { text-wrap: balance; }
-  :focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
-  .on-bar :focus-visible { outline-color: rgb(var(--on-bar)); }
-  ::selection { background: rgb(var(--brand)); color: rgb(var(--on-brand)); }
-  @media (prefers-reduced-motion: reduce) {
-    * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  :focus-visible { outline: 3px solid rgb(var(--brand)); outline-offset: 2px; }
+  .on-bar :focus-visible { outline-color: rgb(var(--sun)); }
+  ::selection { background: rgb(var(--sun)); color: #2a0d13; }
 }
 
 @layer components {
-  /* The pad's margin: numbers sit left of a double rule, content sits right of it. */
-  .pad-row { @apply grid grid-cols-[3.25rem_minmax(0,1fr)] sm:grid-cols-[4.5rem_minmax(0,1fr)]; }
-  .pad-margin { @apply px-2 text-right font-mono text-xs text-muted sm:px-3; border-right: 3px double rgb(var(--brand) / 0.45); }
-  .field { @apply h-9 rounded border border-edge bg-surface px-3 text-sm text-fg placeholder:text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand; }
+  .field { @apply h-11 rounded-2xl border-2 border-line bg-surface px-4 text-[15px] font-semibold text-fg transition-colors placeholder:font-medium placeholder:text-muted hover:border-edge focus:border-brand focus:outline-none; }
+  .card { @apply rounded-3xl border border-line bg-surface shadow-[0_1px_0_rgb(var(--edge)/0.35),0_10px_30px_-18px_rgb(var(--brand)/0.35)]; }
+  .lift { @apply transition duration-200 ease-out hover:-translate-y-1 hover:shadow-[0_1px_0_rgb(var(--edge)/0.35),0_18px_36px_-18px_rgb(var(--brand)/0.5)]; }
+
+  .rise { animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .pop { animation: pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .grow-y { transform-origin: bottom; animation: grow-y 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: calc(var(--i, 0) * 25ms); }
+  .grow-x { transform-origin: left; animation: grow-x 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
+  .shimmer { background: linear-gradient(100deg, rgb(var(--sun) / 0.18) 30%, rgb(var(--sun) / 0.45) 50%, rgb(var(--sun) / 0.18) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
+
+  /* Buddy, the logo: looks around, blinks, wiggles under the pointer, sleeps when the reviewer is off */
+  .buddy { overflow: visible; }
+  .buddy-body { transform-box: fill-box; transform-origin: 50% 90%; }
+  .buddy-enter .buddy-body { animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.6) both; }
+  .buddy-look { animation: look 6s ease-in-out infinite; }
+  .buddy-eye { transform-box: fill-box; transform-origin: center; animation: blink 6s linear infinite; }
+  .buddy-bounce .buddy-body { animation: bounce-buddy 0.9s ease-in-out infinite; }
+  .buddy-z { animation: zzz 2.6s ease-out infinite; }
+  .buddy-host:hover .buddy-body, .buddy:hover .buddy-body { animation: wiggle 0.6s ease-in-out; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.7); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes shimmer { to { background-position: -220% 0; } }
+@keyframes look { 0%, 40%, 100% { transform: translateX(0); } 48%, 58% { transform: translateX(-2.5px); } 66%, 78% { transform: translateX(2.5px); } 86% { transform: translateX(0); } }
+@keyframes blink { 0%, 30%, 34%, 92%, 96%, 100% { transform: scaleY(1); } 32%, 94% { transform: scaleY(0.1); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg) scale(1.06); } 55% { transform: rotate(8deg) scale(1.06); } 80% { transform: rotate(-3deg); } }
+@keyframes bounce-buddy { 0%, 100% { transform: translateY(0) scale(1.05, 0.95); } 50% { transform: translateY(-9px) scale(0.98, 1.04); } }
+@keyframes zzz { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(5px, -7px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }

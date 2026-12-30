@@ -1,99 +1,111 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, RefreshCw } from 'lucide-react'
-import { Button, ButtonLink, CopyButton, EmptyState, Notice, Sheet, Skeleton, SkeletonRows, StatusText } from '../components/ui'
-import Finding from '../components/Finding'
+import Buddy from '../components/Buddy'
+import FindingCard from '../components/FindingCard'
+import { Ring } from '../components/charts'
+import { Button, ButtonLink, Card, CopyButton, EmptyState, Notice, Segmented, Skeleton, SkeletonRows, StatusPill, Tally } from '../components/ui'
 import { SEVERITIES, severityStyle } from '../lib/severity'
 import { useDataSource } from '../lib/dataSource'
 import { useReviewer } from '../lib/reviewer'
 import { formatDateTime, formatDuration, formatRelative } from '../lib/formatDate'
-import { lineUrl, splitSummary, toMarkdown } from '../lib/reviewText'
+import { splitSummary, toMarkdown } from '../lib/reviewText'
+import { step } from '../lib/step'
 import { useTitle } from '../lib/useTitle'
-import { cn } from '../lib/cn'
-import type { Review, ReviewComment, Severity } from '../types'
-
-function LineNumber({ review, comment }: { review: Review; comment: ReviewComment }) {
-  const url = lineUrl(review, comment)
-  const text = comment.lineNumber ?? 'file'
-  return url
-    ? <a href={url} target="_blank" rel="noopener noreferrer" title="Open this line on GitHub" className="font-medium text-brand underline underline-offset-2">{text}</a>
-    : <>{text}</>
-}
+import type { Resolution, Review, Severity, Snippet } from '../types'
 
 function Summary({ review }: { review: Review }) {
   const { text, skipped } = splitSummary(review.summary)
   if (!text) return null
   return (
-    <Sheet>
-      <div className="pad-row">
-        <div className="pad-margin" />
-        <div className="space-y-3 px-4 py-5">
-          <h2 className="font-semibold">Summary</h2>
-          <p className="max-w-2xl whitespace-pre-wrap leading-relaxed">{text}</p>
-          {skipped.length > 0 && (
-            <details className="text-sm text-muted">
-              <summary className="cursor-pointer">{skipped.length} {skipped.length === 1 ? 'file was' : 'files were'} not reviewed</summary>
-              <ul className="mt-2 space-y-1 break-all font-mono text-xs">{skipped.map((f) => <li key={f}>{f}</li>)}</ul>
-            </details>
-          )}
-        </div>
-      </div>
-    </Sheet>
+    <Card className="rise space-y-3 p-5 sm:p-6">
+      <h2 className="text-xl font-bold">Summary</h2>
+      <p className="whitespace-pre-wrap text-base font-semibold leading-relaxed">{text}</p>
+      {skipped.length > 0 && (
+        <details className="text-sm font-semibold text-muted">
+          <summary className="cursor-pointer">{skipped.length} {skipped.length === 1 ? 'file was' : 'files were'} not reviewed</summary>
+          <ul className="mt-2 space-y-1 break-all font-mono text-xs">{skipped.map((f) => <li key={f}>{f}</li>)}</ul>
+        </details>
+      )}
+    </Card>
   )
 }
 
-function Findings({ review }: { review: Review }) {
+function Findings({ review, code, saving, onResolve }: {
+  review: Review; code: Record<string, Snippet>; saving: string | null
+  onResolve: (commentId: string, resolution: Resolution | 'open') => void
+}) {
   const [filter, setFilter] = useState<Severity | 'all'>('all')
   const comments = review.comments ?? []
 
   if (comments.length === 0) {
-    return <Sheet><EmptyState title="No issues found">Claude had no comments on the lines it read.</EmptyState></Sheet>
+    return <Card><EmptyState mood="happy" title="No issues found">Claude had no comments on the lines it read.</EmptyState></Card>
   }
 
   const count = (s: Severity) => comments.filter((c) => c.severity === s).length
   const shown = comments.filter((c) => filter === 'all' || c.severity === filter)
-  const files = [...new Set(shown.map((c) => c.filePath))]
 
   return (
     <section aria-label="Findings" className="space-y-4">
-      <div role="group" aria-label="Show" className="flex flex-wrap gap-x-5 gap-y-1">
-        {(['all', ...SEVERITIES.filter((s) => count(s) > 0)] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setFilter(s)}
-            aria-pressed={filter === s}
-            className={cn('border-b-2 py-1 text-sm font-medium', filter === s ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-fg')}
-          >
-            {s === 'all' ? `All ${comments.length}` : `${severityStyle[s].label} ${count(s)}`}
-          </button>
+      <Segmented
+        label="Show" value={filter} onChange={setFilter}
+        options={(['all', ...SEVERITIES.filter((s) => count(s) > 0)] as const).map((s) => ({
+          value: s, label: s === 'all' ? `All ${comments.length}` : `${severityStyle[s].label} ${count(s)}`,
+        }))}
+      />
+      <ul className="space-y-4">
+        {shown.map((c, i) => (
+          <FindingCard
+            key={c.id} review={review} comment={c} snippet={code[c.id]} index={i} busy={saving === c.id}
+            onResolve={(resolution) => onResolve(c.id, resolution)}
+          />
         ))}
-      </div>
-      {files.map((file) => (
-        <Sheet key={file}>
-          <h2 className="break-all border-b border-line bg-subtle px-4 py-2.5 font-mono text-[13px] font-medium">{file || 'Whole change'}</h2>
-          <ul>
-            {shown.filter((c) => c.filePath === file).map((c) => (
-              <li key={c.id} className="pad-row border-b border-line last:border-0">
-                <span className="pad-margin pt-[1.15rem]"><LineNumber review={review} comment={c} /></span>
-                <div className="min-w-0 px-4 py-4"><Finding severity={c.severity} comment={c.comment} suggestion={c.suggestion} /></div>
-              </li>
-            ))}
-          </ul>
-        </Sheet>
-      ))}
+      </ul>
     </section>
+  )
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <dt className="font-semibold text-muted">{label}</dt>
+      <dd className="min-w-0 truncate text-right font-extrabold">{children}</dd>
+    </div>
+  )
+}
+
+function Details({ review }: { review: Review }) {
+  const comments = review.comments ?? []
+  const handled = comments.filter((c) => c.resolution).length
+  return (
+    <Card className="rise p-5 sm:p-6 lg:sticky lg:top-24" style={step(3)}>
+      {comments.length > 0 && (
+        <div className="mb-5 flex items-center gap-4 border-b border-line pb-5">
+          <Ring value={handled} total={comments.length} label="findings handled" />
+          <p className="font-display text-lg font-bold leading-tight">{handled === comments.length ? 'All handled. Nice work!' : 'findings handled'}</p>
+        </div>
+      )}
+      <h2 className="sr-only">Details</h2>
+      <dl className="space-y-3 text-[15px]">
+        <Fact label="Started"><time dateTime={review.createdAt} title={formatDateTime(review.createdAt)}>{formatRelative(review.createdAt)}</time></Fact>
+        {review.completedAt && <Fact label="Took">{formatDuration(review.createdAt, review.completedAt)}</Fact>}
+        <Fact label="Started by">{review.requestedBy ? `@${review.requestedBy}` : 'the pull request'}</Fact>
+        {review.headSha && <Fact label="Commit"><span className="font-mono text-[13px]">{review.headSha.slice(0, 7)}</span></Fact>}
+      </dl>
+    </Card>
   )
 }
 
 export default function ReviewDetail() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { base, getReview, createReview } = useDataSource()
+  const { base, getReview, getCode, createReview, resolveFinding } = useDataSource()
   const { state: reviewer, refresh } = useReviewer()
   const [loaded, setLoaded] = useState<Review | null>(null)
   const [error, setError] = useState('')
   const [retrying, setRetrying] = useState(false)
+  const [code, setCode] = useState<Record<string, Snippet>>({})
+  const [saving, setSaving] = useState<string | null>(null)
 
   const load = useCallback(
     () => getReview(id)
@@ -115,6 +127,27 @@ export default function ReviewDetail() {
     return () => clearInterval(timer)
   }, [running, load])
 
+  // the code is a bonus: without it, the findings still say which line they mean
+  const hasFindings = (review?.comments ?? []).length > 0
+  useEffect(() => {
+    if (!hasFindings) return
+    let stopped = false
+    getCode(id).then((c) => { if (!stopped && c) setCode(c) }).catch(() => {})
+    return () => { stopped = true }
+  }, [hasFindings, id, getCode])
+
+  const resolve = async (commentId: string, resolution: Resolution | 'open') => {
+    setSaving(commentId)
+    setError('')
+    try {
+      setLoaded(await resolveFinding(id, commentId, resolution))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save that.')
+    } finally {
+      setSaving(null)
+    }
+  }
+
   const retry = async () => {
     if (!review) return
     setRetrying(true)
@@ -131,8 +164,8 @@ export default function ReviewDetail() {
   }
 
   const back = (
-    <Link to={`${base}/dashboard`} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">
-      <ArrowLeft className="h-4 w-4" aria-hidden /> All reviews
+    <Link to={`${base}/reviews`} className="inline-flex items-center gap-1.5 rounded-xl font-extrabold text-brand hover:underline">
+      <ArrowLeft className="h-5 w-5" aria-hidden /> All reviews
     </Link>
   )
 
@@ -140,17 +173,17 @@ export default function ReviewDetail() {
     return error ? (
       <>
         {back}
-        <Sheet>
-          <EmptyState title="This review can’t be shown" action={<Button onClick={load}>Try again</Button>}>
+        <Card>
+          <EmptyState mood="worried" title="This review can’t be shown" action={<Button onClick={load}>Try again</Button>}>
             {error}{/[.!?]$/.test(error) ? '' : '.'} It may have been removed, or you may not have access to its repository.
           </EmptyState>
-        </Sheet>
+        </Card>
       </>
     ) : (
       <>
         {back}
-        <div className="space-y-3"><Skeleton className="h-4 w-48" /><Skeleton className="h-8 w-2/3" /><Skeleton className="h-4 w-64" /></div>
-        <Sheet><SkeletonRows rows={3} label="Loading review" /></Sheet>
+        <div className="space-y-3"><Skeleton className="h-4 w-48" /><Skeleton className="h-9 w-2/3" /></div>
+        <Card><SkeletonRows rows={3} label="Loading review" /></Card>
       </>
     )
   }
@@ -161,22 +194,19 @@ export default function ReviewDetail() {
   return (
     <>
       {back}
-      <header className="space-y-4">
+      <header className="rise space-y-4">
         <div>
-          <p className="break-all font-mono text-[13px] text-muted">{review.repoFullName} #{review.prNumber}</p>
-          <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{review.prTitle || 'Untitled pull request'}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-            <StatusText status={review.status} />
-            <time dateTime={review.createdAt} title={formatDateTime(review.createdAt)}>{formatRelative(review.createdAt)}</time>
-            {review.completedAt && <span>took {formatDuration(review.createdAt, review.completedAt)}</span>}
-            <span>{review.requestedBy ? `started by @${review.requestedBy}` : 'started by the pull request'}</span>
-            {review.headSha && <span className="font-mono text-[13px]">{review.headSha.slice(0, 7)}</span>}
-          </p>
+          <p className="break-all font-bold text-muted">{review.repoFullName} #{review.prNumber}</p>
+          <h1 className="mt-1 break-words text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{review.prTitle || 'Untitled pull request'}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <StatusPill status={review.status} />
+            {review.status === 'complete' && <Tally counts={review.counts} />}
+          </div>
         </div>
         {!running && (
           <div className="flex flex-wrap gap-2">
             {review.prUrl && <ButtonLink href={review.prUrl} newTab>Open on GitHub <ExternalLink className="h-4 w-4" aria-hidden /></ButtonLink>}
-            {(review.comments ?? []).length > 0 && <CopyButton text={toMarkdown(review)} label="Copy findings" />}
+            {hasFindings && <CopyButton text={toMarkdown(review)} label="Copy findings" />}
             <Button variant="secondary" onClick={retry} loading={retrying} disabled={off} title={off ? 'The reviewer is off for this repository' : undefined}>
               {!retrying && <RefreshCw className="h-4 w-4" aria-hidden />} Review again
             </Button>
@@ -189,17 +219,22 @@ export default function ReviewDetail() {
       {review.status === 'complete' && review.errorMessage && <Notice tone="warn">{review.errorMessage}</Notice>}
 
       {running ? (
-        <>
-          <p role="status" className="max-w-xl text-sm">
-            {review.status === 'pending' ? 'Waiting for its turn.' : 'Claude is reading the change.'} This page updates by itself, and you can leave it.
-          </p>
-          <Sheet><SkeletonRows rows={3} label="Review in progress" /></Sheet>
-        </>
+        <Card>
+          <div role="status" className="flex flex-col items-center px-6 pb-4 pt-14 text-center">
+            <Buddy mood="busy" className="h-28 w-28" />
+            <p className="mt-6 font-display text-2xl font-bold">{review.status === 'pending' ? 'Waiting for its turn' : 'Claude is reading the change'}</p>
+            <p className="mt-1 font-semibold text-muted">This page updates by itself, and you can leave it.</p>
+          </div>
+          <SkeletonRows rows={3} label="Review in progress" />
+        </Card>
       ) : (
-        <>
-          <Summary review={review} />
-          {(review.status === 'complete' || (review.comments ?? []).length > 0) && <Findings key={review.id} review={review} />}
-        </>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-6">
+            <Summary review={review} />
+            {(review.status === 'complete' || hasFindings) && <Findings key={review.id} review={review} code={code} saving={saving} onResolve={resolve} />}
+          </div>
+          <Details review={review} />
+        </div>
       )}
     </>
   )

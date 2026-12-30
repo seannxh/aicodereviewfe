@@ -23,11 +23,12 @@ describe('demo workspace', () => {
     open('/demo')
     await userEvent.click(screen.getByRole('button', { name: /continue as demo user/i }))
 
-    expect(await screen.findByText('Let users transfer funds between accounts')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Recent reviews' })).toBeInTheDocument()
     expect(screen.getByRole('note')).toHaveTextContent('sample data only')
     expect(screen.getByRole('link', { name: 'Walkthrough' })).toHaveAttribute('href', '/demo/walkthrough')
 
-    await userEvent.click(screen.getByRole('link', { name: 'Add user lookup and audit logging' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Reviews' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Add user lookup and audit logging' }))
     expect(await screen.findByText(/allows SQL injection/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /open on github/i })).not.toBeInTheDocument()
     expect(api.getReviews).not.toHaveBeenCalled()
@@ -55,6 +56,29 @@ describe('demo workspace', () => {
     expect(wallet).not.toBeChecked()
     expect(screen.getByRole('switch', { name: 'Review acme/payments-api' })).toBeChecked()
     expect(screen.getByRole('switch', { name: 'Reviewer' })).toBeChecked()
+  })
+
+  it('jumps to a review from the keyboard', async () => {
+    open('/demo/dashboard')
+    await screen.findByRole('switch', { name: 'Reviewer' })
+    await userEvent.keyboard('{Control>}k{/Control}')
+    await userEvent.type(screen.getByLabelText('Search pages and reviews'), 'transfer funds')
+    await screen.findByRole('button', { name: /transfer funds/ })
+    await userEvent.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { level: 1, name: /transfer funds/ })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('saves review rules', async () => {
+    open('/demo/rules')
+    const save = await screen.findByRole('button', { name: 'Save rules' })
+    expect(save).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Ask for tests' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Errors only' }))
+    await userEvent.click(save)
+    expect(await screen.findByText(/Saved/)).toBeInTheDocument()
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Instructions').value).toContain('no test')
+    expect(save).toBeDisabled()
   })
 
   it('runs a new sample review', async () => {

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import AppShell from '../components/AppShell'
-import Dashboard from './Dashboard'
+import Overview from './Overview'
+import Reviews from './Reviews'
+import Rules from './Rules'
 import ReviewDetail from './ReviewDetail'
 import Repositories from './Repositories'
 import { DataSourceContext } from '../lib/dataSource'
@@ -26,7 +28,9 @@ export default function DemoApp({ runMs }: { runMs?: number }) {
             />
           }
         >
-          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="dashboard" element={<Overview />} />
+          <Route path="reviews" element={<Reviews />} />
+          <Route path="rules" element={<Rules />} />
           <Route path="reviews/:id" element={<ReviewDetail />} />
           <Route path="repositories" element={<Repositories />} />
         </Route>
