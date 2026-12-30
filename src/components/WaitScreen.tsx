@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import Buddy from './Buddy'
+import { PATIENCE_MS } from '../lib/motion'
 
 interface Props {
   title: string
@@ -14,8 +15,6 @@ interface Props {
 
 const SLOW = 'This is taking longer than usual. The server may be waking up, which can take a minute or two.'
 
-/** Shorter waits than this show nothing, so a quick click doesn't flash. */
-const PATIENCE_MS = 400
 /** Once shown, long enough to read. */
 const SHOW_MS = 700
 
