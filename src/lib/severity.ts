@@ -1,8 +1,9 @@
-import { AlertOctagon, AlertTriangle, Info } from 'lucide-react'
 import type { Severity } from '../types'
 
-export const severityStyle: Record<Severity, { label: string; className: string; icon: typeof Info }> = {
-  error: { label: 'Error', className: 'text-danger bg-danger/10', icon: AlertOctagon },
-  warning: { label: 'Warning', className: 'text-warn bg-warn/10', icon: AlertTriangle },
-  suggestion: { label: 'Suggestion', className: 'text-info bg-info/10', icon: Info },
+export const SEVERITIES: Severity[] = ['error', 'warning', 'suggestion']
+
+export const severityStyle: Record<Severity, { label: string; pill: string; mark: string; edge: string }> = {
+  error: { label: 'Error', pill: 'bg-danger/10 text-danger', mark: 'bg-mark-error', edge: 'border-l-mark-error' },
+  warning: { label: 'Warning', pill: 'bg-warn/10 text-warn', mark: 'bg-mark-warning', edge: 'border-l-mark-warning' },
+  suggestion: { label: 'Suggestion', pill: 'bg-info/10 text-info', mark: 'bg-mark-suggestion', edge: 'border-l-mark-suggestion' },
 }

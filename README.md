@@ -1,7 +1,7 @@
 # AI Code Reviewer — Web
 
 Dashboard for the [AI code reviewer API](https://github.com/seannxh/aicodereviewpullbackend): every Claude review of
-your pull requests, with findings grouped by file. React 19, TypeScript, Vite, Tailwind.
+your pull requests, with trends, comments shown on the code, your own review rules, and a switch to turn the reviewer off. React 19, TypeScript, Vite, Tailwind.
 
 ## Develop
 ```bash

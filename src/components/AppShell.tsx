@@ -1,16 +1,22 @@
-import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { Code2, LayoutDashboard, LogOut, Menu, Moon, PlugZap, Sun, X } from 'lucide-react'
-import { Logo } from './ui'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { FolderGit2, LayoutDashboard, ListChecks, LogOut, Play, Search, ShieldCheck } from 'lucide-react'
+import Buddy from './Buddy'
+import CommandPalette from './CommandPalette'
+import ReviewerProvider from './ReviewerProvider'
+import { Button, Logo, Notice, Skeleton, Switch, ThemeButton } from './ui'
 import { logout } from '../api/auth'
-import { useTheme } from '../lib/useTheme'
 import { useDataSource } from '../lib/dataSource'
+import { EVERYTHING, useReviewer } from '../lib/reviewer'
+import { formatRelative } from '../lib/formatDate'
 import { cn } from '../lib/cn'
 import type { User } from '../types'
 
 const NAV = [
-  { to: '/dashboard', label: 'Reviews', icon: LayoutDashboard },
-  { to: '/install', label: 'Setup', icon: PlugZap },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/reviews', label: 'Reviews', icon: ListChecks },
+  { to: '/repositories', label: 'Repositories', icon: FolderGit2 },
+  { to: '/rules', label: 'Rules', icon: ShieldCheck },
 ]
 
 async function signOutOfServer() {
@@ -28,82 +34,139 @@ interface ShellProps {
   onSignOut?: () => void
   signOutLabel?: string
   notice?: string
-  /** Extra sidebar link, used by the demo. */
+  /** Extra link in the navigation, used by the demo. */
   extraLink?: { to: string; label: string }
 }
 
-function Sidebar({ user, extraLink, onNavigate, onSignOut = signOutOfServer, signOutLabel = 'Sign out' }: ShellProps & { onNavigate?: () => void }) {
-  const { base } = useDataSource()
-
+/** Buddy in the sidebar: awake while the reviewer is on, asleep while it is off. */
+function BuddyCard() {
+  const { state } = useReviewer()
+  if (!state) return null
+  const share = Math.min(100, (state.reviewsToday / Math.max(1, state.dailyLimit)) * 100)
   return (
-    <div className="flex h-full flex-col">
-      <div className="px-4 py-5"><Logo /></div>
-      <nav className="flex-1 space-y-1 px-2" aria-label="Main">
-        {[...NAV, ...(extraLink ? [{ ...extraLink, icon: Code2 }] : [])].map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={`${base}${to}`}
-            onClick={onNavigate}
-            className={({ isActive }) => cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
-              isActive ? 'bg-brand/10 text-brand' : 'text-muted hover:bg-subtle hover:text-fg',
-            )}
-          >
-            <Icon className="h-4 w-4" aria-hidden /> {label}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="flex items-center gap-3 border-t border-line p-4">
-        <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" className="h-8 w-8 rounded-full bg-subtle" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{user.name || user.githubUsername}</p>
-          <p className="truncate text-xs text-muted">@{user.githubUsername}</p>
-        </div>
-        <button onClick={onSignOut} aria-label={signOutLabel} title={signOutLabel} className="rounded-md p-2 text-muted hover:bg-subtle hover:text-fg">
-          <LogOut className="h-4 w-4" aria-hidden />
-        </button>
+    <div className="buddy-host rounded-3xl bg-white/10 p-4">
+      <div className="flex items-center gap-3">
+        <Buddy mood={state.on ? 'awake' : 'asleep'} className="h-12 w-12 shrink-0" />
+        <p className="font-display text-lg font-bold leading-tight">{state.on ? 'On the lookout' : 'Taking a nap'}</p>
+      </div>
+      <p className="mt-3 text-sm font-bold">{state.reviewsToday} of {state.dailyLimit} reviews used today</p>
+      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/15">
+        <div className="grow-x h-full rounded-full bg-sun" style={{ width: `${share}%` }} />
       </div>
     </div>
   )
 }
 
-export default function AppShell(props: ShellProps) {
-  const [drawer, setDrawer] = useState(false)
-  const { dark, toggle } = useTheme()
+function MainSwitch() {
+  const { state, loading, changing, setMain } = useReviewer()
+  if (loading) return <Skeleton className="h-8 w-32 rounded-full" />
+  if (!state) return null
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="hidden whitespace-nowrap font-extrabold sm:inline" aria-hidden>Reviewer {state.on ? 'on' : 'off'}</span>
+      <Switch
+        on={state.on}
+        label="Reviewer"
+        busy={changing === EVERYTHING}
+        disabled={!state.canChange}
+        title={!state.canChange ? 'Only the owner can turn the reviewer on or off' : state.on ? 'Turn the reviewer off' : 'Turn the reviewer on'}
+        onChange={setMain}
+      />
+    </div>
+  )
+}
+
+function OffNotice() {
+  const { state, error, changing, setMain } = useReviewer()
+  return (
+    <>
+      {error && <Notice>{error}</Notice>}
+      {state && !state.on && (
+        <Notice
+          tone="warn"
+          action={state.canChange && <Button onClick={() => setMain(true)} loading={changing === EVERYTHING}>Turn it on</Button>}
+        >
+          <p className="font-display text-xl font-bold">The reviewer is off</p>
+          <p className="text-fg">
+            New pull requests aren’t reviewed and Claude isn’t called.
+            {state.offBy && state.offSince && ` Turned off by @${state.offBy} ${formatRelative(state.offSince)}.`}
+          </p>
+        </Notice>
+      )}
+    </>
+  )
+}
+
+export default function AppShell({ user, onSignOut = signOutOfServer, signOutLabel = 'Sign out', notice, extraLink }: ShellProps) {
+  const { base } = useDataSource()
+  const { pathname } = useLocation()
+  const [searching, setSearching] = useState(false)
+  const links = [...NAV, ...(extraLink ? [{ ...extraLink, icon: Play }] : [])]
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearching(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
-    <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-line bg-surface lg:block">
-        <Sidebar {...props} />
+    <ReviewerProvider>
+      <a href="#main" className="sr-only z-50 rounded-xl bg-surface px-4 py-2 font-bold focus:not-sr-only focus:absolute">Skip to content</a>
+
+      {/* a sidebar on wide screens, a tab bar at the bottom on phones */}
+      <aside className="on-bar fixed inset-x-0 bottom-0 z-30 flex bg-bar text-on-bar lg:inset-y-0 lg:right-auto lg:w-64 lg:flex-col lg:p-5">
+        <NavLink to={`${base}/dashboard`} aria-label="ReviewAI, overview" className="mb-8 hidden rounded-2xl lg:block"><Logo /></NavLink>
+        <nav aria-label="Main" className="flex flex-1 justify-around gap-1 px-1 py-1.5 lg:flex-col lg:justify-start lg:p-0">
+          {links.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={`${base}${to}`}
+              className={({ isActive }) => cn(
+                'group flex flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-extrabold transition lg:flex-none lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-base',
+                isActive ? 'bg-sun text-[#2a0d13]' : 'hover:bg-white/10',
+              )}
+            >
+              <Icon className="h-5 w-5 transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110" strokeWidth={2.5} aria-hidden /> {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="hidden lg:block"><BuddyCard /></div>
       </aside>
 
-      {drawer && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDrawer(false)} />
-          <aside className="absolute inset-y-0 left-0 w-64 border-r border-line bg-surface">
-            <button onClick={() => setDrawer(false)} aria-label="Close menu" className="absolute right-3 top-5 rounded-md p-1 text-muted">
-              <X className="h-4 w-4" aria-hidden />
+      <div className="pb-20 lg:pb-0 lg:pl-64">
+        <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur">
+          <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-8">
+            <Buddy className="h-10 w-10 shrink-0 lg:hidden" />
+            <button
+              type="button" onClick={() => setSearching(true)} aria-label="Search"
+              className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-2xl border-2 border-line bg-surface px-4 font-semibold text-muted transition hover:border-edge sm:max-w-sm"
+            >
+              <Search className="h-5 w-5 shrink-0" aria-hidden /> <span className="truncate">Search</span>
+              <kbd className="ml-auto hidden rounded-lg bg-sun/30 px-2 py-0.5 font-sans text-xs font-extrabold text-fg sm:block">Ctrl K</kbd>
             </button>
-            <Sidebar {...props} onNavigate={() => setDrawer(false)} />
-          </aside>
-        </div>
-      )}
-
-      <div className="lg:pl-60">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-bg/85 px-4 backdrop-blur sm:px-8">
-          <button onClick={() => setDrawer(true)} aria-label="Open menu" className="rounded-md p-2 text-muted hover:bg-subtle lg:hidden">
-            <Menu className="h-5 w-5" aria-hidden />
-          </button>
-          <span className="hidden lg:block" />
-          <button onClick={toggle} aria-label={dark ? 'Use light theme' : 'Use dark theme'} className="rounded-md p-2 text-muted hover:bg-subtle hover:text-fg">
-            {dark ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
-          </button>
+            <div className="ml-auto flex items-center gap-1 sm:gap-2">
+              <MainSwitch />
+              <ThemeButton className="text-muted hover:bg-sun/30 hover:text-fg" />
+              <img src={user.avatarUrl} alt="" title={`@${user.githubUsername}`} referrerPolicy="no-referrer" className="hidden h-10 w-10 rounded-2xl bg-sun/40 sm:block" />
+              <button type="button" onClick={onSignOut} aria-label={signOutLabel} title={signOutLabel} className="grid h-11 w-11 place-items-center rounded-2xl text-muted transition hover:bg-sun/30 hover:text-fg active:scale-90">
+                <LogOut className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+          </div>
         </header>
-        {props.notice && <p role="note" className="border-b border-line bg-brand/10 px-4 py-2 text-center text-sm text-brand sm:px-8">{props.notice}</p>}
-        <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">
-          <Outlet />
+        {notice && <p role="note" className="bg-sun/40 px-4 py-2 text-center text-sm font-bold sm:px-6">{notice}</p>}
+        {/* the key replays the entrance on every page */}
+        <main id="main" key={pathname} className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-8">
+          <OffNotice />
+          <Outlet context={user} />
         </main>
       </div>
-    </div>
+      {searching && <CommandPalette onClose={() => setSearching(false)} />}
+    </ReviewerProvider>
   )
 }
