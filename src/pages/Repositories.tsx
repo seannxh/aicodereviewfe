@@ -1,5 +1,6 @@
 import { FolderGit2 } from 'lucide-react'
-import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, SkeletonRows, Switch } from '../components/ui'
+import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, Switch } from '../components/ui'
+import { PageWait } from '../components/WaitScreen'
 import { config } from '../config/env'
 import { cn } from '../lib/cn'
 import { formatRelative } from '../lib/formatDate'
@@ -16,7 +17,7 @@ const STEPS = [
 function Switches() {
   const { state, loading, changing, setRepository } = useReviewer()
 
-  if (loading) return <Card><SkeletonRows rows={3} label="Loading repositories" /></Card>
+  if (loading) return <PageWait title="Loading your repositories" />
   if (!state) return <Card><EmptyState mood="worried" title="Switches aren’t available">The server didn’t say which repositories are on. Reload the page to try again.</EmptyState></Card>
   if (state.repositories.length === 0) return <Card><EmptyState title="No repositories yet">A repository shows up here after its first review.</EmptyState></Card>
 

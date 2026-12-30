@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Dialog, Notice } from './ui'
+import { WaitWhile } from './WaitScreen'
 import { useDataSource } from '../lib/dataSource'
 import { fromPullRequestUrl, parsePullRequest } from '../lib/parsePullRequest'
 import type { Review } from '../types'
@@ -56,6 +57,7 @@ export default function NewReviewDialog({ onClose, onCreated }: { onClose: () =>
           <Button type="submit" loading={saving}>Start review</Button>
         </div>
       </form>
+      <WaitWhile on={saving} title="Starting the review" />
     </Dialog>
   )
 }

@@ -16,18 +16,18 @@ const PAGES = [
 /** Jump to any page or review from the keyboard. */
 export default function CommandPalette({ onClose }: { onClose: () => void }) {
   const { base, getReviews } = useDataSource()
-  const [reviews, setReviews] = useState<Review[]>([])
+  const [reviews, setReviews] = useState<Review[] | null>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const navigate = useNavigate()
 
   useEffect(() => {
-    getReviews().then(setReviews).catch(() => {})
+    getReviews().then(setReviews).catch(() => setReviews([]))
   }, [getReviews])
 
   const items = [
     ...PAGES,
-    ...reviews.map((r) => ({ to: `/reviews/${r.id}`, title: r.prTitle || 'Untitled pull request', hint: `${r.repoFullName} #${r.prNumber}`, icon: FileCode2 })),
+    ...(reviews ?? []).map((r) => ({ to: `/reviews/${r.id}`, title: r.prTitle || 'Untitled pull request', hint: `${r.repoFullName} #${r.prNumber}`, icon: FileCode2 })),
   ].filter((i) => `${i.title} ${i.hint}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8)
 
   const go = (to: string) => {
@@ -71,7 +71,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
               </button>
             </li>
           ))}
-          {items.length === 0 && <li className="px-3 py-6 text-center font-semibold text-muted">Nothing matches that.</li>}
+          {items.length === 0 && <li className="px-3 py-6 text-center font-semibold text-muted">{reviews ? 'Nothing matches that.' : 'Still loading your reviews.'}</li>}
         </ul>
       </div>
     </Dialog>
