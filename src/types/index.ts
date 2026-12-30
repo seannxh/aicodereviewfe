@@ -32,6 +32,8 @@ export interface Review {
   /** GitHub login for a review someone started; null when a pull request triggered it. */
   requestedBy: string | null
   status: ReviewStatus
+  /** Not reviewed on purpose; `errorMessage` says why. Comes with status "failed". */
+  skipped?: boolean
   summary: string | null
   errorMessage: string | null
   createdAt: string

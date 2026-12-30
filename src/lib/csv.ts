@@ -9,7 +9,7 @@ const cell = (value: string | number) => {
 
 export function reviewsToCsv(reviews: Review[]): string {
   const rows = reviews.map((r) => [
-    r.repoFullName, r.prNumber, r.prTitle, r.status, r.counts.error, r.counts.warning, r.counts.suggestion, r.counts.resolved ?? 0, r.createdAt, r.prUrl,
+    r.repoFullName, r.prNumber, r.prTitle, r.skipped ? 'skipped' : r.status, r.counts.error, r.counts.warning, r.counts.suggestion, r.counts.resolved ?? 0, r.createdAt, r.prUrl,
   ])
   return [['Repository', 'Pull request', 'Title', 'Status', 'Errors', 'Warnings', 'Suggestions', 'Handled', 'Started', 'Link'], ...rows]
     .map((row) => row.map(cell).join(',')).join('\n')

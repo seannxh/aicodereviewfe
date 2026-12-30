@@ -127,6 +127,46 @@ describe('ReviewDetail', () => {
     renderAt('/reviews/1')
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('rejected the API key'))
+    expect(createReview).not.toHaveBeenCalled()
+  })
+
+  it('retries a failed review once, however often the button is pressed', async () => {
+    const failed = review({ status: 'failed', errorMessage: 'The AI service could not be reached' })
+    vi.mocked(getReview).mockImplementation(async (id) => (id === '1' ? failed : review({ id: '2', prTitle: 'Second try' })))
+    let answer: (made: Review) => void = () => {}
+    vi.mocked(createReview).mockReturnValue(new Promise((done) => { answer = done }))
+    renderAt('/reviews/1')
+
+    const retry = await screen.findByRole('button', { name: 'Retry review' })
+    await userEvent.dblClick(retry)
+    expect(retry).toBeDisabled()
+    expect(createReview).toHaveBeenCalledTimes(1)
+    expect(createReview).toHaveBeenCalledWith('octo/mine', 7)
+
+    answer(review({ id: '2' }))
+    expect(await screen.findByRole('heading', { name: 'Second try' })).toBeInTheDocument()
+  })
+
+  it('says why a retry could not start and lets you press it again', async () => {
+    vi.mocked(getReview).mockResolvedValue(review({ status: 'failed', errorMessage: 'It was cut off.' }))
+    vi.mocked(createReview).mockRejectedValue(new Error('The daily review limit has been reached'))
+    renderAt('/reviews/1')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry review' }))
+    expect(await screen.findByText('The daily review limit has been reached')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry review' })).toBeEnabled()
+  })
+
+  it('lists skipped pull requests apart from failed ones', async () => {
+    vi.mocked(getReviews).mockResolvedValue([
+      review({ prTitle: 'Broken', status: 'failed' }),
+      review({ id: '2', prTitle: 'Bump deps', status: 'failed', skipped: true }),
+    ])
+    renderAt('/reviews?view=skipped')
+
+    expect(await screen.findByText('Bump deps')).toBeInTheDocument()
+    expect(screen.getByText('Skipped')).toBeInTheDocument()
+    expect(screen.queryByText('Broken')).not.toBeInTheDocument()
   })
 })
 

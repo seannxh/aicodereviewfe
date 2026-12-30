@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react'
-import { AlertTriangle, Check, CheckCircle2, Clock, Copy, Lightbulb, Loader2, Moon, OctagonAlert, Sun, X, XCircle } from 'lucide-react'
+import { AlertTriangle, Check, CheckCircle2, Clock, Copy, Lightbulb, Loader2, Moon, OctagonAlert, SkipForward, Sun, X, XCircle } from 'lucide-react'
 import Buddy, { type Mood } from './Buddy'
 import { cn } from '../lib/cn'
 import { SEVERITIES, severityStyle } from '../lib/severity'
@@ -154,8 +154,10 @@ const STATUS: Record<ReviewStatus, { label: string; className: string; icon: typ
   failed: { label: 'Failed', className: 'bg-danger/10 text-danger', icon: XCircle },
 }
 
-export function StatusPill({ status }: { status: ReviewStatus }) {
-  const { label, className, icon: Icon } = STATUS[status]
+const SKIPPED = { label: 'Skipped', className: 'bg-muted/15 text-muted', icon: SkipForward }
+
+export function StatusPill({ status, skipped }: Pick<Review, 'status' | 'skipped'>) {
+  const { label, className, icon: Icon } = skipped ? SKIPPED : STATUS[status]
   return (
     <span className={cn('inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-extrabold', className)}>
       <Icon className={cn('h-4 w-4', status === 'processing' && 'animate-spin')} aria-hidden /> {label}
