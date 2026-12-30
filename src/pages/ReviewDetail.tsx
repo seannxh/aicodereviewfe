@@ -89,11 +89,34 @@ function Details({ review }: { review: Review }) {
       )}
       <h2 className="sr-only">Details</h2>
       <dl className="space-y-3 text-[15px]">
-        <Fact label="Started"><time dateTime={review.createdAt} title={formatDateTime(review.createdAt)}>{formatRelative(review.createdAt)}</time></Fact>
-        {review.completedAt && <Fact label="Took">{formatDuration(review.createdAt, review.completedAt)}</Fact>}
-        <Fact label="Started by">{review.requestedBy ? `@${review.requestedBy}` : 'the pull request'}</Fact>
+        <Fact label={review.skipped ? 'Skipped' : 'Started'}><time dateTime={review.createdAt} title={formatDateTime(review.createdAt)}>{formatRelative(review.createdAt)}</time></Fact>
+        {review.completedAt && !review.skipped && <Fact label="Took">{formatDuration(review.createdAt, review.completedAt)}</Fact>}
+        {!review.skipped && <Fact label="Started by">{review.requestedBy ? `@${review.requestedBy}` : 'the pull request'}</Fact>}
         {review.headSha && <Fact label="Commit"><span className="font-mono text-[13px]">{review.headSha.slice(0, 7)}</span></Fact>}
       </dl>
+    </Card>
+  )
+}
+
+/** A review that stopped early or never ran. Each run is paid for, so only a click starts one. */
+function Unfinished({ review, off, retrying, onRetry }: { review: Review; off: boolean; retrying: boolean; onRetry: () => void }) {
+  const reason = review.errorMessage || (review.skipped ? 'It was not reviewed.' : 'The review failed.')
+  return (
+    <Card className="rise">
+      <div role="alert">
+        <EmptyState
+          mood="worried"
+          title={review.skipped ? 'This pull request was skipped' : 'This review didn’t finish'}
+          action={(
+            <Button onClick={onRetry} loading={retrying} disabled={off}>
+              {!retrying && <RefreshCw className="h-4 w-4" aria-hidden />} {review.skipped ? 'Review it now' : 'Retry review'}
+            </Button>
+          )}
+        >
+          {reason}{/[.!?]$/.test(reason) ? '' : '.'}{' '}
+          {off ? 'The reviewer is off for this repository, so turn it on first.' : `It won’t ${review.skipped ? 'start' : 'try again'} by itself.`}
+        </EmptyState>
+      </div>
     </Card>
   )
 }
@@ -157,7 +180,8 @@ export default function ReviewDetail() {
     try {
       const next = await createReview(review.repoFullName, review.prNumber)
       refresh()
-      navigate(`${base}/reviews/${next.id}`)
+      // the new review takes a skipped entry's place, so Back must not lead there
+      navigate(`${base}/reviews/${next.id}`, { replace: review.skipped })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start the review.')
     } finally {
@@ -200,7 +224,7 @@ export default function ReviewDetail() {
           <p className="break-all font-bold text-muted">{review.repoFullName} #{review.prNumber}</p>
           <h1 className="mt-1 break-words text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{review.prTitle || 'Untitled pull request'}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <StatusPill status={review.status} />
+            <StatusPill status={review.status} skipped={review.skipped} />
             {review.status === 'complete' && <Tally counts={review.counts} />}
           </div>
         </div>
@@ -208,15 +232,16 @@ export default function ReviewDetail() {
           <div className="flex flex-wrap gap-2">
             {review.prUrl && <ButtonLink href={review.prUrl} newTab>Open on GitHub <ExternalLink className="h-4 w-4" aria-hidden /></ButtonLink>}
             {hasFindings && <CopyButton text={toMarkdown(review)} label="Copy findings" />}
-            <Button variant="secondary" onClick={retry} loading={retrying} disabled={off} title={off ? 'The reviewer is off for this repository' : undefined}>
-              {!retrying && <RefreshCw className="h-4 w-4" aria-hidden />} Review again
-            </Button>
+            {review.status === 'complete' && (
+              <Button variant="secondary" onClick={retry} loading={retrying} disabled={off} title={off ? 'The reviewer is off for this repository' : undefined}>
+                {!retrying && <RefreshCw className="h-4 w-4" aria-hidden />} Review again
+              </Button>
+            )}
           </div>
         )}
       </header>
 
       {error && <Notice>{error}</Notice>}
-      {review.status === 'failed' && <Notice>{review.errorMessage ?? 'The review failed.'}</Notice>}
       {review.status === 'complete' && review.errorMessage && <Notice tone="warn">{review.errorMessage}</Notice>}
 
       {running ? (
@@ -231,6 +256,7 @@ export default function ReviewDetail() {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-6">
+            {review.status === 'failed' && <Unfinished review={review} off={off} retrying={retrying} onRetry={retry} />}
             <Summary review={review} />
             {(review.status === 'complete' || hasFindings) && <Findings key={review.id} review={review} code={code} saving={saving} onResolve={resolve} />}
           </div>

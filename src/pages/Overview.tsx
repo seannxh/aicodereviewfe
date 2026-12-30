@@ -92,7 +92,9 @@ export default function Overview() {
   useTitle('Overview')
 
   const all = reviews ?? []
-  const attention = all
+  // a skipped pull request was not reviewed, so it doesn't count as one
+  const reviewed = all.filter((r) => !r.skipped)
+  const attention = reviewed
     .filter((r) => r.status === 'failed' || (r.counts.error > 0 && open(r) > 0))
     .slice(0, 4)
   const name = user?.name?.split(' ')[0]
@@ -124,7 +126,7 @@ export default function Overview() {
       ) : (
         <>
           <Segmented label="Period" options={PERIODS} value={days} onChange={setDays} />
-          <Numbers key={days} reviews={all} days={days} />
+          <Numbers key={days} reviews={reviewed} days={days} />
           <div className="grid gap-6 xl:grid-cols-2">
             <Card className="rise overflow-hidden" style={step(7)}>
               <CardHeader title="Needs attention" hint="Open errors and reviews that failed" />

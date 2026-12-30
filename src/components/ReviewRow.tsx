@@ -19,7 +19,7 @@ export default function ReviewRow({ review, index = 0, compact }: { review: Revi
             {review.repoFullName} · <time dateTime={review.createdAt} title={formatDateTime(review.createdAt)}>{formatRelative(review.createdAt)}</time>
           </p>
         </div>
-        {review.status === 'complete' ? <Tally counts={review.counts} short={compact} /> : <StatusPill status={review.status} />}
+        {review.status === 'complete' ? <Tally counts={review.counts} short={compact} /> : <StatusPill status={review.status} skipped={review.skipped} />}
       </div>
     </li>
   )

@@ -18,7 +18,8 @@ const VIEWS: { id: string; label: string; test: (r: Review) => boolean }[] = [
   { id: 'all', label: 'All', test: () => true },
   { id: 'errors', label: 'With errors', test: (r) => r.counts.error > 0 },
   { id: 'running', label: 'Running', test: isRunning },
-  { id: 'failed', label: 'Failed', test: (r) => r.status === 'failed' },
+  { id: 'failed', label: 'Failed', test: (r) => r.status === 'failed' && !r.skipped },
+  { id: 'skipped', label: 'Skipped', test: (r) => r.skipped === true },
 ]
 
 export default function Reviews() {

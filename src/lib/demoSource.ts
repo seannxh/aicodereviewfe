@@ -86,7 +86,12 @@ function history(): Review[] {
   })
 }
 
-const seed = (): Review[] => [fromSample(demoReviews[1], 'demo-transfer', 2), fromSample(demoReviews[0], 'demo-sql', 6), ...history()]
+const skipped = (): Review => build({
+  id: 'demo-skipped', repoFullName: 'acme/storefront', prNumber: 131, prTitle: 'Bump dependencies [skip review]', status: 'failed', skipped: true,
+  errorMessage: 'Its title asks to skip the review.', createdAt: hoursAgo(20), completedAt: hoursAgo(20),
+})
+
+const seed = (): Review[] => [fromSample(demoReviews[1], 'demo-transfer', 2), fromSample(demoReviews[0], 'demo-sql', 6), skipped(), ...history()]
 
 function snippetFor(comment: ReviewComment): Snippet | null {
   const template = TEMPLATES.find((t) => t.file === comment.filePath && t.line === comment.lineNumber)
@@ -104,6 +109,7 @@ export function createDemoSource(runMs = 4000): DataSource {
   const finishesAt = new Map<string, { at: number; result: Review }>()
   const off = new Set<string>()
   let main = true
+  let started = 0
   let rules: Rules = { instructions: 'We handle payments. Look hardest at money, races and access checks.', minSeverity: 'suggestion' }
 
   const settle = () => {
@@ -171,13 +177,16 @@ export function createDemoSource(runMs = 4000): DataSource {
     },
     createReview: async (repository, prNumber) => {
       if (!main || off.has(repository)) throw new Error('The reviewer is turned off. Turn it on to start a review.')
-      const id = `demo-new-${reviews.length}`
+      const id = `demo-new-${started++}`
+      const known = reviews.find((r) => r.repoFullName === repository && r.prNumber === prNumber)
       const sample = demoReviews[reviews.length % demoReviews.length]
       const keep = SEVERITIES.slice(0, SEVERITIES.indexOf(rules.minSeverity) + 1)
       const identity = {
-        id, repoFullName: repository, prNumber, prTitle: sample.title, createdAt: hoursAgo(0), requestedBy: demoUser.githubUsername,
+        id, repoFullName: repository, prNumber, prTitle: known?.prTitle ?? sample.title, createdAt: hoursAgo(0), requestedBy: demoUser.githubUsername,
       }
       const pending = build({ ...identity, status: 'processing' })
+      // like the real one: the review takes the place of the skipped entry
+      if (known?.skipped) reviews.splice(reviews.indexOf(known), 1)
       reviews.unshift(pending)
       finishesAt.set(id, {
         at: Date.now() + runMs,

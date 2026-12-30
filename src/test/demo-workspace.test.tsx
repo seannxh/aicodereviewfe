@@ -97,6 +97,23 @@ describe('demo workspace', () => {
     expect(api.createReview).not.toHaveBeenCalled()
   }, 10000)
 
+  it('reviews a skipped pull request only after a click, without the server', async () => {
+    open('/demo/reviews/demo-skipped')
+    await userEvent.click(await screen.findByRole('button', { name: 'Review it now' }))
+
+    expect(await screen.findByText(/Sample result/, {}, { timeout: 6000 })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Bump dependencies/ })).toBeInTheDocument()
+    expect(api.createReview).not.toHaveBeenCalled()
+  }, 10000)
+
+  it('can’t retry while the reviewer is off', async () => {
+    open('/demo/reviews/demo-5')
+    expect(await screen.findByRole('button', { name: 'Retry review' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('switch', { name: 'Reviewer' }))
+    expect(await screen.findByText(/turn it on first/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry review' })).toBeDisabled()
+  })
+
   it('opens the filled dashboard from the home page with one tap', async () => {
     open('/')
     await userEvent.click(screen.getByRole('link', { name: 'Try the demo' }))
