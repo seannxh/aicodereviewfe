@@ -10,7 +10,7 @@ describe('Demo', () => {
   it('is reachable from the landing page', () => {
     render(<MemoryRouter><Landing /></MemoryRouter>)
 
-    expect(screen.getByRole('link', { name: /try the demo/i })).toHaveAttribute('href', '/demo')
+    expect(screen.getByRole('link', { name: /try the demo/i })).toHaveAttribute('href', '/demo/dashboard')
   })
 
   it('runs a sample review and shows findings on the code, then switches samples', async () => {

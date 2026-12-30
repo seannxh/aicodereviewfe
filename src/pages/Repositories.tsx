@@ -1,6 +1,7 @@
 import { FolderGit2 } from 'lucide-react'
 import { ButtonLink, Card, CardHeader, EmptyState, PageHeader, Switch } from '../components/ui'
 import { PageWait } from '../components/WaitScreen'
+import { useDataSource } from '../lib/dataSource'
 import { config } from '../config/env'
 import { cn } from '../lib/cn'
 import { formatRelative } from '../lib/formatDate'
@@ -49,6 +50,7 @@ function Switches() {
 }
 
 export default function Repositories() {
+  const { base } = useDataSource()
   useTitle('Repositories')
 
   return (
@@ -57,8 +59,9 @@ export default function Repositories() {
         Turn reviews off for one repository here, or for all of them with the switch at the top of the page.
       </PageHeader>
       <Switches />
+      {/* the demo has no install button: it would open the real app on GitHub */}
       <Card className="rise" style={step(4)}>
-        <CardHeader title="Connect another repository" action={<ButtonLink href={config.githubInstallUrl} newTab>Install the GitHub App</ButtonLink>} />
+        <CardHeader title="Connect another repository" action={!base && <ButtonLink href={config.githubInstallUrl} newTab>Install the GitHub App</ButtonLink>} />
         <ol className="grid gap-6 p-5 sm:p-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.title}>

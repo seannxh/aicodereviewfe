@@ -40,7 +40,7 @@ export default function Landing() {
               Improve your code with AI help in the right place: the pull request. ReviewAI reads each change with Claude, marks the lines with bugs and security problems, and tells you how to fix them.
             </p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={step(4)}>
-              <Link to="/demo" className={`${demoLink} bg-brand text-on-brand hover:bg-brand/90`}>Try the demo <ArrowRight className="h-5 w-5" strokeWidth={3} aria-hidden /></Link>
+              <Link to="/demo/dashboard" className={`${demoLink} bg-brand text-on-brand hover:bg-brand/90`}>Try the demo <ArrowRight className="h-5 w-5" strokeWidth={3} aria-hidden /></Link>
               <SignInLink variant="secondary" className="h-14 px-7 text-lg">Sign in with GitHub</SignInLink>
             </div>
             <p className="rise mt-4 font-semibold text-muted" style={step(5)}>The demo needs no account. Reviews on your own code are invite-only.</p>
