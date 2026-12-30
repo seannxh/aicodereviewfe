@@ -28,12 +28,12 @@ function Figure({ index, icon: Icon, label, value, suffix, note, trend }: {
   index: number; icon: LucideIcon; label: string; value: number | null; suffix?: string; note: string; trend: number[]
 }) {
   return (
-    <div className="card lift rise overflow-hidden" style={step(index)}>
-      <div className="p-5 pb-3">
-        <dt className="flex items-center gap-2.5 font-bold text-muted">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-sun/40 text-brand"><Icon className="h-5 w-5" strokeWidth={2.5} aria-hidden /></span> {label}
+    <div className="card lift rise flex flex-col justify-between overflow-hidden" style={step(index)}>
+      <div className="p-4 pb-3 sm:p-5 sm:pb-3">
+        <dt className="flex items-center gap-2 text-sm font-bold leading-tight text-muted sm:gap-2.5 sm:text-base">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sun/40 text-brand"><Icon className="h-5 w-5" strokeWidth={2.5} aria-hidden /></span> {label}
         </dt>
-        <dd className="mt-3 font-display text-5xl font-extrabold leading-none">{value === null ? '–' : <CountUp value={value} suffix={suffix} />}</dd>
+        <dd className="mt-3 font-display text-4xl font-extrabold leading-none sm:text-5xl">{value === null ? '–' : <CountUp value={value} suffix={suffix} />}</dd>
         <dd className="mt-1.5 text-sm font-semibold text-muted">{note}</dd>
       </div>
       <Sparkline values={trend} />
@@ -57,7 +57,7 @@ function Numbers({ reviews, days }: { reviews: Review[]; days: number }) {
 
   return (
     <>
-      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Figure index={1} icon={GitPullRequest} label="Reviews" value={now.length} trend={perDay.map((d) => d.reviews)} note={compare(now.length, before.length, days)} />
         <Figure index={2} icon={OctagonAlert} label="Errors caught" value={errors} trend={perDay.map((d) => d.error)} note={compare(errors, sum(before, (r) => r.counts.error), days)} />
         <Figure index={3} icon={CheckCheck} label="Findings handled" value={percentResolved(now)} suffix="%" note={waiting === 0 ? 'Nothing left open' : `${waiting} still open`} trend={perDay.map((d) => d.error + d.warning + d.suggestion)} />
@@ -115,7 +115,7 @@ export default function Overview() {
 
       {reviews === null ? !error && (
         <div role="status" aria-label="Loading overview" className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-48 rounded-3xl" />)}</div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-48 rounded-3xl" />)}</div>
           <Skeleton className="h-80 rounded-3xl" />
         </div>
       ) : all.length === 0 ? (

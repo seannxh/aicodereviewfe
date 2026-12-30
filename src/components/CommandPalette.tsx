@@ -58,7 +58,7 @@ export default function CommandPalette({ onClose }: { onClose: () => void }) {
             className="field w-full pl-12"
           />
         </div>
-        <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto">
+        <ul className="mt-3 max-h-[60vh] space-y-1 overflow-y-auto">
           {items.map((item, i) => (
             <li key={item.to}>
               <button
