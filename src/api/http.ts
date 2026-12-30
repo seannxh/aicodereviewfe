@@ -4,7 +4,11 @@ import axios, { AxiosError } from 'axios'
  * Same-origin client with session cookies. Axios copies the XSRF-TOKEN cookie into the
  * X-XSRF-TOKEN header on state-changing requests, which the backend requires.
  */
-export const http = axios.create({ withCredentials: true })
+export const http = axios.create({
+  withCredentials: true,
+  // longer than a sleeping server needs, so a lost connection still ends in a message
+  timeout: 130_000,
+})
 
 /** A normalized error so components never deal with Axios internals. */
 export class ApiError extends Error {

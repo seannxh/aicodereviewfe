@@ -3,8 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, RefreshCw } from 'lucide-react'
 import Buddy from '../components/Buddy'
 import FindingCard from '../components/FindingCard'
+import RetryButton from '../components/RetryButton'
+import { PageWait, WaitWhile } from '../components/WaitScreen'
 import { Ring } from '../components/charts'
-import { Button, ButtonLink, Card, CopyButton, EmptyState, Notice, Segmented, Skeleton, SkeletonRows, StatusPill, Tally } from '../components/ui'
+import { Button, ButtonLink, Card, CopyButton, EmptyState, Notice, Segmented, SkeletonRows, StatusPill, Tally } from '../components/ui'
 import { SEVERITIES, severityStyle } from '../lib/severity'
 import { useDataSource } from '../lib/dataSource'
 import { useReviewer } from '../lib/reviewer'
@@ -174,7 +176,7 @@ export default function ReviewDetail() {
       <>
         {back}
         <Card>
-          <EmptyState mood="worried" title="This review can’t be shown" action={<Button onClick={load}>Try again</Button>}>
+          <EmptyState mood="worried" title="This review can’t be shown" action={<RetryButton load={load} />}>
             {error}{/[.!?]$/.test(error) ? '' : '.'} It may have been removed, or you may not have access to its repository.
           </EmptyState>
         </Card>
@@ -182,8 +184,7 @@ export default function ReviewDetail() {
     ) : (
       <>
         {back}
-        <div className="space-y-3"><Skeleton className="h-4 w-48" /><Skeleton className="h-9 w-2/3" /></div>
-        <Card><SkeletonRows rows={3} label="Loading review" /></Card>
+        <PageWait title="Opening the review" />
       </>
     )
   }
@@ -236,6 +237,8 @@ export default function ReviewDetail() {
           <Details review={review} />
         </div>
       )}
+      <WaitWhile on={retrying} title="Starting the review" />
+      <WaitWhile on={saving !== null} title="Saving your change" />
     </>
   )
 }

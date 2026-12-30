@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import { Check, Plus } from 'lucide-react'
-import { Button, Card, CardHeader, EmptyState, Notice, PageHeader, Segmented, SeverityPill, SkeletonRows } from '../components/ui'
+import RetryButton from '../components/RetryButton'
+import { PageWait, WaitWhile } from '../components/WaitScreen'
+import { Button, Card, CardHeader, EmptyState, Notice, PageHeader, Segmented, SeverityPill } from '../components/ui'
+import { ApiError } from '../api/http'
+import { draft } from '../lib/draft'
 import { useDataSource } from '../lib/dataSource'
 import { SEVERITIES } from '../lib/severity'
 import { step } from '../lib/step'
 import { useTitle } from '../lib/useTitle'
-import type { Rules as RulesType, Severity } from '../types'
+import type { Rules as RulesType, Severity, User } from '../types'
 
 const MAX = 2000
 
@@ -25,8 +30,9 @@ const LEVELS: { value: Severity; label: string }[] = [
 
 function RulesForm({ initial }: { initial: RulesType }) {
   const { saveRules } = useDataSource()
+  const owner = useOutletContext<User | undefined>()?.githubUsername ?? ''
   const [saved, setSaved] = useState(initial)
-  const [rules, setRules] = useState(initial)
+  const [rules, setRules] = useState(() => draft.read(owner) ?? initial)
   const [saving, setSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
   const [error, setError] = useState('')
@@ -46,7 +52,10 @@ function RulesForm({ initial }: { initial: RulesType }) {
       setSaved(result)
       setRules(result)
       setJustSaved(true)
+      draft.drop(owner)
     } catch (err) {
+      // an expired sign-in replaces this page, so keep the text for when they are back
+      if (err instanceof ApiError && err.status === 401) draft.keep(owner, rules)
       setError(err instanceof Error ? err.message : 'Could not save the rules.')
     } finally {
       setSaving(false)
@@ -92,6 +101,7 @@ function RulesForm({ initial }: { initial: RulesType }) {
         <Button type="submit" loading={saving} disabled={!changed}>Save rules</Button>
         <p role="status" className="font-bold text-ok">{justSaved && !changed ? 'Saved. The next review uses them.' : ''}</p>
       </div>
+      <WaitWhile on={saving} title="Saving your rules" />
     </form>
   )
 }
@@ -115,11 +125,9 @@ export default function Rules() {
     <>
       <PageHeader title="Review rules">Tell the reviewer what your team cares about. The rules apply to every repository.</PageHeader>
       {rules ? <RulesForm initial={rules} /> : (
-        <Card>
-          {error
-            ? <EmptyState mood="worried" title="The rules can’t be shown" action={<Button onClick={load}>Try again</Button>}>{error}</EmptyState>
-            : <SkeletonRows rows={3} label="Loading rules" />}
-        </Card>
+        error
+          ? <Card><EmptyState mood="worried" title="The rules can’t be shown" action={<RetryButton load={load} />}>{error}</EmptyState></Card>
+          : <PageWait title="Loading your rules" />
       )}
     </>
   )

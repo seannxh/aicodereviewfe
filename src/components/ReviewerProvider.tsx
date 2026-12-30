@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { WaitWhile } from './WaitScreen'
 import { useDataSource } from '../lib/dataSource'
 import { EVERYTHING, ReviewerContext } from '../lib/reviewer'
 import type { ReviewerState } from '../types'
@@ -10,6 +11,7 @@ export default function ReviewerProvider({ children }: { children: ReactNode }) 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [changing, setChanging] = useState<string | null>(null)
+  const [turning, setTurning] = useState('')
 
   const refresh = useCallback(
     () => getReviewer()
@@ -24,8 +26,9 @@ export default function ReviewerProvider({ children }: { children: ReactNode }) 
 
   const value = useMemo(() => {
     // the switch only moves once the server has said yes
-    const change = async (scope: string, request: () => Promise<ReviewerState>) => {
+    const change = async (scope: string, on: boolean, request: () => Promise<ReviewerState>) => {
       setChanging(scope)
+      setTurning(`Turning ${scope === EVERYTHING ? 'the reviewer' : 'reviews'} ${on ? 'on' : 'off'}`)
       setError('')
       try {
         setState(await request())
@@ -37,10 +40,15 @@ export default function ReviewerProvider({ children }: { children: ReactNode }) 
     }
     return {
       state, loading, error, changing, refresh,
-      setMain: (on: boolean) => change(EVERYTHING, () => setReviewer(on)),
-      setRepository: (repository: string, on: boolean) => change(repository, () => setRepositoryReviewer(repository, on)),
+      setMain: (on: boolean) => change(EVERYTHING, on, () => setReviewer(on)),
+      setRepository: (repository: string, on: boolean) => change(repository, on, () => setRepositoryReviewer(repository, on)),
     }
   }, [state, loading, error, changing, refresh, setReviewer, setRepositoryReviewer])
 
-  return <ReviewerContext.Provider value={value}>{children}</ReviewerContext.Provider>
+  return (
+    <ReviewerContext.Provider value={value}>
+      {children}
+      <WaitWhile on={changing !== null} title={turning} />
+    </ReviewerContext.Provider>
+  )
 }

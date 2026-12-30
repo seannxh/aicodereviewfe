@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Download, Search } from 'lucide-react'
 import NewReviewButton from '../components/NewReviewButton'
+import RetryButton from '../components/RetryButton'
 import ReviewRow from '../components/ReviewRow'
-import { Button, ButtonLink, Card, EmptyState, Notice, PageHeader, Segmented, SkeletonRows } from '../components/ui'
+import { Button, ButtonLink, Card, EmptyState, Notice, PageHeader, Segmented } from '../components/ui'
+import { PageWait } from '../components/WaitScreen'
 import { config } from '../config/env'
 import { download, reviewsToCsv } from '../lib/csv'
 import { isRunning, useReviews } from '../lib/useReviews'
@@ -62,9 +64,9 @@ export default function Reviews() {
         Every pull request Claude has read.
       </PageHeader>
 
-      {error && <Notice action={<Button variant="secondary" onClick={load}>Try again</Button>}>{error}</Notice>}
+      {error && <Notice action={<RetryButton variant="secondary" load={load} />}>{error}</Notice>}
 
-      {reviews === null ? !error && <Card><SkeletonRows label="Loading reviews" /></Card> : all.length === 0 ? (
+      {reviews === null ? !error && <PageWait title="Loading your reviews" /> : all.length === 0 ? (
         <Card>
           <EmptyState title="No reviews yet" action={<ButtonLink href={config.githubInstallUrl} newTab>Install the GitHub App</ButtonLink>}>
             Open a pull request on a connected repository and its review shows up here. You can also start one yourself with New review.

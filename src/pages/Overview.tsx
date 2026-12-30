@@ -3,10 +3,12 @@ import { Link, useOutletContext } from 'react-router-dom'
 import { ArrowRight, CheckCheck, GitPullRequest, OctagonAlert, Timer, type LucideIcon } from 'lucide-react'
 import CountUp from '../components/CountUp'
 import NewReviewButton from '../components/NewReviewButton'
+import RetryButton from '../components/RetryButton'
+import { PageWait } from '../components/WaitScreen'
 import ReviewRow from '../components/ReviewRow'
 import Photo from '../components/Photo'
 import { BarList, FindingsChart, Sparkline } from '../components/charts'
-import { Button, ButtonLink, Card, CardHeader, EmptyState, Notice, Segmented, Skeleton } from '../components/ui'
+import { ButtonLink, Card, CardHeader, EmptyState, Notice, Segmented } from '../components/ui'
 import { config } from '../config/env'
 import { useDataSource } from '../lib/dataSource'
 import { averageSeconds, byRepository, daily, findingCount, greeting, inWindow, sum } from '../lib/stats'
@@ -111,14 +113,9 @@ export default function Overview() {
         </div>
       </header>
 
-      {error && <Notice action={<Button variant="secondary" onClick={load}>Try again</Button>}>{error}</Notice>}
+      {error && <Notice action={<RetryButton variant="secondary" load={load} />}>{error}</Notice>}
 
-      {reviews === null ? !error && (
-        <div role="status" aria-label="Loading overview" className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-48 rounded-3xl" />)}</div>
-          <Skeleton className="h-80 rounded-3xl" />
-        </div>
-      ) : all.length === 0 ? (
+      {reviews === null ? !error && <PageWait title="Loading your overview" /> : all.length === 0 ? (
         <Card>
           <EmptyState title="No reviews yet" action={<ButtonLink href={config.githubInstallUrl} newTab>Install the GitHub App</ButtonLink>}>
             Open a pull request on a connected repository and its review shows up here. You can also start one yourself with New review.
