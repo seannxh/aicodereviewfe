@@ -104,7 +104,9 @@ export default function Overview() {
         </div>
         <div className="p-6 sm:p-9">
           <h1 className="text-4xl font-extrabold leading-none tracking-tight sm:text-5xl">{`${greeting()}${name ? `, ${name}` : ''}!`}</h1>
-          <p className="mb-6 mt-3 text-lg font-semibold">Here’s what your reviewer has been up to.</p>
+          <p className="mb-6 mt-3 max-w-md text-lg font-semibold leading-snug">
+            AI help in the right place: your pull request. One last look over your code before it ships.
+          </p>
           <NewReviewButton variant="sun" />
         </div>
       </header>

@@ -31,7 +31,7 @@ describe('session', () => {
   it('sends signed-out visitors to the home page', async () => {
     vi.mocked(getMe).mockRejectedValue(new ApiError('no', 401))
     openAt('/dashboard')
-    expect(await screen.findByText('A second reviewer on every pull request')).toBeInTheDocument()
+    expect(await screen.findByText('One last look before your code ships')).toBeInTheDocument()
   })
 
   it('waits for a sleeping server instead of treating it as signed out', async () => {

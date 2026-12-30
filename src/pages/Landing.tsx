@@ -35,9 +35,9 @@ export default function Landing() {
 
         <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-8 lg:grid-cols-2 lg:py-24">
           <div>
-            <h1 className="rise text-5xl font-extrabold leading-[0.98] tracking-tight sm:text-6xl xl:text-7xl">A second reviewer on every pull request</h1>
+            <h1 className="rise text-5xl font-extrabold leading-[0.98] tracking-tight sm:text-6xl xl:text-7xl">One last look before your code ships</h1>
             <p className="rise mt-6 max-w-lg text-xl font-semibold leading-relaxed" style={step(2)}>
-              ReviewAI reads each change with Claude and marks the lines with bugs and security problems, before a teammate has to.
+              Improve your code with AI help in the right place: the pull request. ReviewAI reads each change with Claude, marks the lines with bugs and security problems, and tells you how to fix them.
             </p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={step(4)}>
               <Link to="/demo" className={`${demoLink} bg-brand text-on-brand hover:bg-brand/90`}>Try the demo <ArrowRight className="h-5 w-5" strokeWidth={3} aria-hidden /></Link>

@@ -8,7 +8,7 @@ export function FindingText({ comment, suggestion }: { comment: string; suggesti
     <div className="space-y-3">
       <p className="whitespace-pre-wrap break-words text-base font-semibold leading-relaxed">{comment}</p>
       {suggestion && (
-        <p className="flex gap-2.5 whitespace-pre-wrap break-words rounded-2xl bg-ok/10 px-4 py-3 font-semibold leading-relaxed">
+        <p className="flex gap-2.5 whitespace-pre-wrap text-[15px] break-words rounded-2xl bg-ok/10 px-4 py-3 font-semibold leading-relaxed">
           <Wrench className="mt-1 h-4 w-4 shrink-0 text-ok" aria-hidden />
           <span className="min-w-0"><span className="font-extrabold text-ok">Fix: </span>{suggestion}</span>
         </p>
