@@ -133,7 +133,7 @@ describe('ReviewDetail', () => {
   it('retries a failed review once, however often the button is pressed', async () => {
     const failed = review({ status: 'failed', errorMessage: 'The AI service could not be reached' })
     vi.mocked(getReview).mockImplementation(async (id) => (id === '1' ? failed : review({ id: '2', prTitle: 'Second try' })))
-    let answer = (_: Review) => {}
+    let answer: (made: Review) => void = () => {}
     vi.mocked(createReview).mockReturnValue(new Promise((done) => { answer = done }))
     renderAt('/reviews/1')
 
